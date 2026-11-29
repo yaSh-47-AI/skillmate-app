@@ -1,0 +1,43 @@
+import { resolveMediaUrl } from '../../config/env.js';
+
+function getInitials(name = '') {
+  const parts = name.trim().split(/\s+/).filter(Boolean);
+  if (parts.length === 0) return 'SM';
+  if (parts.length === 1) return parts[0].slice(0, 2).toUpperCase();
+  return `${parts[0][0]}${parts[parts.length - 1][0]}`.toUpperCase();
+}
+
+const SIZES = {
+  sm: 'h-8 w-8 text-xs',
+  md: 'h-10 w-10 text-sm',
+  lg: 'h-12 w-12 text-base',
+};
+
+export function Avatar({ name, src, online = false, size = 'md', className = '' }) {
+  const resolvedSrc = resolveMediaUrl(src);
+
+  return (
+    <div className={`relative inline-flex shrink-0 ${className}`}>
+      {resolvedSrc ? (
+        <img
+          src={resolvedSrc}
+          alt={name || 'Student avatar'}
+          className={`${SIZES[size] || SIZES.md} rounded-full object-cover border border-white/[0.1] bg-[#18181B]`}
+        />
+      ) : (
+        <div
+          aria-hidden="true"
+          className={`${SIZES[size] || SIZES.md} rounded-full bg-[#18181B] border border-white/[0.1] flex items-center justify-center font-semibold text-[#818CF8] select-none`}
+        >
+          {getInitials(name)}
+        </div>
+      )}
+      {online && (
+        <span
+          title="Online"
+          className="absolute bottom-0 right-0 h-2.5 w-2.5 rounded-full bg-[#10B981] ring-2 ring-[#121215]"
+        />
+      )}
+    </div>
+  );
+}
