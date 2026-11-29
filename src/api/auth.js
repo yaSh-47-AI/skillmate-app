@@ -7,6 +7,9 @@ export const authApi = {
   login(data) {
     return apiRequest('/auth/login', { method: 'POST', body: data });
   },
+  googleLogin(idToken) {
+    return apiRequest('/auth/google', { method: 'POST', body: { idToken } });
+  },
   me() {
     return apiRequest('/auth/me');
   },

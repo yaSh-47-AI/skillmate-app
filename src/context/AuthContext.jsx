@@ -67,6 +67,15 @@ export function AuthProvider({ children }) {
     [applySession]
   );
 
+  const googleLogin = useCallback(
+    async (idToken) => {
+      const data = await authApi.googleLogin(idToken);
+      applySession(data.token, data.user);
+      return data.user;
+    },
+    [applySession]
+  );
+
   const completeOnboarding = useCallback(async (payload) => {
     const data = await authApi.completeOnboarding(payload);
     setUser(data.user);
@@ -92,6 +101,7 @@ export function AuthProvider({ children }) {
         isAuthenticated: Boolean(user && token),
         signup,
         login,
+        googleLogin,
         logout,
         completeOnboarding,
         updateProfile,
