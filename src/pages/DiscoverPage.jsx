@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from 'react';
-import { Link, useSearchParams } from 'react-router-dom';
+import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import {
   BadgeCheck,
   Check,
@@ -10,9 +10,11 @@ import {
   X,
 } from 'lucide-react';
 import { studioApi } from '../api/studio.js';
+import { chatApi } from '../api/chat.js';
 import { Card } from '../components/ui/Card.jsx';
 import { Avatar } from '../components/ui/Avatar.jsx';
 import { Button } from '../components/ui/Button.jsx';
+import { DiscoverCommunitiesView } from '../components/chat/DiscoverCommunitiesView.jsx';
 
 const FILTERS = [
   { id: 'top', label: 'Top' },
@@ -23,6 +25,10 @@ const FILTERS = [
 
 export function DiscoverPage() {
   const [searchParams, setSearchParams] = useSearchParams();
+  const navigate = useNavigate();
+  const [discoverTab, setDiscoverTab] = useState(() =>
+    searchParams.get('tab') === 'communities' ? 'communities' : 'peers'
+  );
   const [queryText, setQueryText] = useState(() => searchParams.get('q') || '');
   const [debouncedQuery, setDebouncedQuery] = useState(queryText);
   const [activeFilter, setActiveFilter] = useState(
@@ -46,11 +52,15 @@ export function DiscoverPage() {
 
   useEffect(() => {
     const next = new URLSearchParams();
-    if (debouncedQuery.trim()) next.set('q', debouncedQuery.trim());
-    if (activeFilter !== 'top') next.set('filter', activeFilter);
-    if (activeSkill) next.set('skill', activeSkill);
+    if (discoverTab === 'communities') {
+      next.set('tab', 'communities');
+    } else {
+      if (debouncedQuery.trim()) next.set('q', debouncedQuery.trim());
+      if (activeFilter !== 'top') next.set('filter', activeFilter);
+      if (activeSkill) next.set('skill', activeSkill);
+    }
     setSearchParams(next, { replace: true });
-  }, [debouncedQuery, activeFilter, activeSkill, setSearchParams]);
+  }, [discoverTab, debouncedQuery, activeFilter, activeSkill, setSearchParams]);
 
   const fetchPeers = useCallback(async () => {
     setLoading(true);
@@ -121,14 +131,74 @@ export function DiscoverPage() {
 
   return (
     <div className="space-y-4 min-w-0">
-      <header className="space-y-1">
-        <h1 className="text-2xl font-semibold tracking-tight text-[#FAFAFA]">
-          Discover peers
-        </h1>
-        <p className="text-xs text-[#A1A1AA]">
-          Ranked by bidirectional skill-swap overlap across skills you offer and want.
-        </p>
+      <header className="space-y-2.5">
+        <div className="flex items-center justify-between gap-2">
+          <h1 className="text-2xl font-semibold tracking-tight text-[#FAFAFA]">
+            Discover
+          </h1>
+          <div
+            role="tablist"
+            aria-label="Discover sections"
+            className="inline-flex items-center rounded-full bg-[#121215] border border-white/[0.08] p-1"
+          >
+            <button
+              type="button"
+              role="tab"
+              aria-selected={discoverTab === 'peers'}
+              onClick={() => setDiscoverTab('peers')}
+              className={`px-3.5 py-1 rounded-full text-xs font-semibold transition cursor-pointer ${
+                discoverTab === 'peers'
+                  ? 'bg-[#6366F1] text-white'
+                  : 'text-[#A1A1AA]'
+              }`}
+            >
+              Peers
+            </button>
+            <button
+              type="button"
+              role="tab"
+              aria-selected={discoverTab === 'communities'}
+              onClick={() => setDiscoverTab('communities')}
+              className={`px-3.5 py-1 rounded-full text-xs font-semibold transition cursor-pointer ${
+                discoverTab === 'communities'
+                  ? 'bg-[#6366F1] text-white'
+                  : 'text-[#A1A1AA]'
+              }`}
+            >
+              Communities
+            </button>
+          </div>
+        </div>
+        {discoverTab === 'peers' && (
+          <p className="text-xs text-[#A1A1AA]">
+            Ranked by bidirectional skill-swap overlap across skills you offer and want.
+          </p>
+        )}
       </header>
+
+      {discoverTab === 'communities' ? (
+        <DiscoverCommunitiesView
+          onCreateServer={() => navigate('/messages?view=discover')}
+          onJoinedServer={(detail) => {
+            const firstCh = detail?.channels?.[0];
+            navigate(
+              firstCh
+                ? `/messages?server=${detail.server.id}&channel=${firstCh.id}`
+                : `/messages?server=${detail?.server?.id || ''}`
+            );
+          }}
+          onOpenServer={async (srv) => {
+            const detail = await chatApi.getServer(srv.id).catch(() => null);
+            const firstCh = detail?.channels?.[0];
+            navigate(
+              firstCh
+                ? `/messages?server=${srv.id}&channel=${firstCh.id}`
+                : `/messages?server=${srv.id}`
+            );
+          }}
+        />
+      ) : (
+        <>
 
       <div className="space-y-2.5">
         <div className="flex items-center gap-2 rounded-full bg-[#121215] border border-white/[0.08] border-t-white/[0.12] focus-within:border-[#6366F1]/70 px-3.5 min-h-[46px] transition-colors">
@@ -469,6 +539,8 @@ export function DiscoverPage() {
             );
           })}
         </ul>
+      )}
+        </>
       )}
     </div>
   );

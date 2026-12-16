@@ -185,3 +185,64 @@ dialog.studio-modal[open] {
     animation: none;
   }
 }
+
+/* Super Reaction vibrant border + burst particles */
+.super-reaction-pill {
+  position: relative;
+  background:
+    linear-gradient(#18181B, #18181B) padding-box,
+    linear-gradient(125deg, #6366F1, #EC4899, #F59E0B, #6366F1) border-box;
+  border: 1.5px solid transparent;
+  background-size: 100% 100%, 200% 200%;
+  animation: super-shimmer 2.8s linear infinite;
+}
+
+.super-reaction-burst::before,
+.super-reaction-burst::after {
+  content: "";
+  position: absolute;
+  inset: -4px;
+  border-radius: 9999px;
+  pointer-events: none;
+  border: 1.5px solid rgba(129, 140, 248, 0.75);
+  animation: super-burst 550ms cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+
+.super-reaction-burst::after {
+  border-color: rgba(244, 114, 182, 0.7);
+  animation-delay: 80ms;
+}
+
+@keyframes super-shimmer {
+  0% { background-position: 0 0, 0% 50%; }
+  100% { background-position: 0 0, 200% 50%; }
+}
+
+@keyframes super-burst {
+  0% {
+    opacity: 0.95;
+    transform: scale(0.85);
+  }
+  100% {
+    opacity: 0;
+    transform: scale(1.42);
+  }
+}
+
+/* Jump-to-message highlight flash */
+@keyframes msg-jump-flash {
+  0% { background-color: rgba(99, 102, 241, 0.28); }
+  100% { background-color: transparent; }
+}
+
+.msg-jump-highlight {
+  animation: msg-jump-flash 1.8s ease-out;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .super-reaction-pill,
+  .super-reaction-burst::before,
+  .super-reaction-burst::after {
+    animation: none;
+  }
+}

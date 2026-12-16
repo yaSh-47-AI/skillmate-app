@@ -23,7 +23,9 @@ export function AppShell() {
     Boolean(
       searchParams.get('conversation') ||
         searchParams.get('peer') ||
-        searchParams.get('circle')
+        searchParams.get('circle') ||
+        searchParams.get('channel') ||
+        searchParams.get('thread')
     );
 
   return (
