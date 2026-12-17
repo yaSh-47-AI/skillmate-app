@@ -41,20 +41,20 @@ function FeedSkeleton() {
       {[0, 1, 2].map((item) => (
         <div
           key={item}
-          className="rounded-2xl bg-[#121215] border border-white/[0.08] p-4 space-y-4 animate-pulse"
+          className="rounded-2xl bg-[#121215] border border-white/[0.08] p-4 space-y-4"
         >
           <div className="flex items-center gap-3">
-            <div className="h-9 w-9 rounded-full bg-[#18181B]" />
+            <div className="h-9 w-9 rounded-full skeleton-shimmer" />
             <div className="space-y-1.5 flex-1">
-              <div className="h-3.5 w-36 rounded bg-[#18181B]" />
-              <div className="h-3 w-24 rounded bg-[#18181B]" />
+              <div className="h-3.5 w-36 rounded skeleton-shimmer" />
+              <div className="h-3 w-24 rounded skeleton-shimmer" />
             </div>
           </div>
           <div className="space-y-2">
-            <div className="h-4 w-3/4 rounded bg-[#18181B]" />
-            <div className="h-3.5 w-full rounded bg-[#18181B]" />
+            <div className="h-4 w-3/4 rounded skeleton-shimmer" />
+            <div className="h-3.5 w-full rounded skeleton-shimmer" />
           </div>
-          <div className="h-8 w-56 rounded-full bg-[#18181B]" />
+          <div className="h-8 w-56 rounded-full skeleton-shimmer" />
         </div>
       ))}
     </div>
@@ -259,11 +259,15 @@ export function FeedPage() {
       onTouchMove={handleTouchMove}
       onTouchEnd={handleTouchEnd}
     >
-      {/* Pull-to-Refresh Indicator */}
+      {/* Pull-to-Refresh Indicator (GPU-composited transform/opacity only) */}
       {(pullDistance > 8 || refreshing) && (
         <div
-          className="flex items-center justify-center gap-2 text-xs text-[#818CF8] overflow-hidden transition-all duration-150"
-          style={{ height: refreshing ? 36 : Math.min(pullDistance, 44) }}
+          className="flex items-center justify-center gap-2 text-xs text-[#818CF8] py-1.5 transition-transform duration-150 will-change-transform"
+          style={{
+            transform: refreshing
+              ? 'translateY(0px)'
+              : `translateY(${Math.min(14, Math.round(pullDistance * 0.2))}px)`,
+          }}
         >
           {refreshing ? (
             <>

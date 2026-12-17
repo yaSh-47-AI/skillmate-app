@@ -1,4 +1,6 @@
 import { useMemo, useRef, useState } from 'react';
+import { AnimatePresence, m } from 'framer-motion';
+import { PRESS_TAP_ICON, TRANSITION_FAST_EXIT, TRANSITION_VIEW } from '../../lib/motion.js';
 import {
   ArrowUp,
   BarChart3,
@@ -165,8 +167,8 @@ export function RichComposer({
 
   return (
     <div
-      className={`shrink-0 bg-[#09090B]/92 backdrop-blur-xl border-t transition-colors ${
-        dragOver ? 'border-[#6366F1]' : 'border-white/[0.08]'
+      className={`shrink-0 surface-frosted border-x-0 border-b-0 transition-colors ${
+        dragOver ? 'border-t-[#6366F1]' : ''
       }`}
       onDragOver={(e) => {
         e.preventDefault();
@@ -187,7 +189,7 @@ export function RichComposer({
         />
       )}
 
-      {/* Upload Progress Bar */}
+      {/* Upload Progress Bar (GPU scaleX transform) */}
       {uploading && (
         <div className="px-3.5 pt-2">
           <div className="flex items-center justify-between text-[11px] text-[#818CF8] mb-1">
@@ -195,9 +197,13 @@ export function RichComposer({
             <span className="tabular-nums">{uploadProgress}%</span>
           </div>
           <div className="h-1.5 w-full rounded-full bg-[#121215] overflow-hidden">
-            <div
-              className="h-full bg-[#6366F1] transition-all duration-200"
-              style={{ width: `${uploadProgress}%` }}
+            <m.div
+              className="h-full w-full origin-left bg-[#6366F1]"
+              initial={{ scaleX: 0.1 }}
+              animate={{
+                scaleX: Math.max(0.08, Math.min(1, Number(uploadProgress || 0) / 100)),
+              }}
+              transition={TRANSITION_VIEW}
             />
           </div>
         </div>
@@ -245,97 +251,128 @@ export function RichComposer({
 
       {/* Composer Row or Voice Recorder */}
       <div className="px-3 py-2.5 pb-[calc(0.625rem+env(safe-area-inset-bottom))] max-w-2xl mx-auto">
-        {recordingVoice ? (
-          <VoiceRecorderBar
-            onCancel={() => setRecordingVoice(false)}
-            onSendVoice={handleSendVoiceClip}
-          />
-        ) : (
-          <form onSubmit={handleSubmit} className="space-y-2">
-            {isTtsCommand && (
-              <div className="inline-flex items-center gap-1.5 rounded-full bg-[#6366F1]/15 border border-[#6366F1]/35 px-2.5 py-0.5 text-[11px] font-semibold text-[#818CF8]">
-                <Volume2 className="h-3 w-3" aria-hidden="true" />
-                <span>/tts voice broadcast active</span>
-              </div>
-            )}
-
-            <div className="flex items-end gap-1.5">
-              <input
-                ref={fileInputRef}
-                type="file"
-                multiple
-                accept={ALLOWED_ACCEPT}
-                onChange={(e) => {
-                  addFiles(e.target.files);
-                  e.target.value = '';
-                }}
-                className="sr-only"
+        <AnimatePresence mode="wait" initial={false}>
+          {recordingVoice ? (
+            <m.div
+              key="voice-recorder-mode"
+              initial={{ opacity: 0, y: 6 }}
+              animate={{ opacity: 1, y: 0, transition: TRANSITION_VIEW }}
+              exit={{ opacity: 0, y: 6, transition: TRANSITION_FAST_EXIT }}
+            >
+              <VoiceRecorderBar
+                onCancel={() => setRecordingVoice(false)}
+                onSendVoice={handleSendVoiceClip}
               />
-
-              <button
-                type="button"
-                onClick={() => fileInputRef.current?.click()}
-                aria-label="Attach image, video, or PDF"
-                title="Attach media or PDF"
-                className="h-10 w-10 shrink-0 rounded-full bg-[#121215] border border-white/[0.08] text-[#A1A1AA] hover:text-[#FAFAFA] flex items-center justify-center active:scale-95 transition cursor-pointer"
-              >
-                <Paperclip className="h-4 w-4" aria-hidden="true" />
-              </button>
-
-              <button
-                type="button"
-                onClick={onOpenPollModal}
-                aria-label="Create poll"
-                title="Create Poll"
-                className="h-10 w-10 shrink-0 rounded-full bg-[#121215] border border-white/[0.08] text-[#A1A1AA] hover:text-[#FAFAFA] flex items-center justify-center active:scale-95 transition cursor-pointer"
-              >
-                <BarChart3 className="h-4 w-4" aria-hidden="true" />
-              </button>
-
-              <div className="flex-1 min-w-0 flex items-end rounded-2xl bg-[#121215] border border-white/[0.08] focus-within:border-[#6366F1]/80 px-3 py-1.5 transition-colors">
-                <textarea
-                  rows={1}
-                  maxLength={4000}
-                  value={draft}
-                  onChange={onDraftChange}
-                  onKeyDown={handleKeyDown}
-                  placeholder={placeholder}
-                  className="flex-1 min-w-0 max-h-28 bg-transparent text-[15px] text-[#FAFAFA] placeholder:text-[#71717A] resize-none leading-snug py-1 focus:outline-none"
-                />
-                <button
-                  type="button"
-                  onClick={onOpenStickerPicker}
-                  aria-label="Open stickers"
-                  title="Stickers"
-                  className="h-8 w-8 shrink-0 rounded-full text-[#A1A1AA] hover:text-[#818CF8] flex items-center justify-center active:scale-90 transition cursor-pointer"
-                >
-                  <Smile className="h-4 w-4" aria-hidden="true" />
-                </button>
-              </div>
-
-              {draft.trim() || queuedFiles.length > 0 ? (
-                <button
-                  type="submit"
-                  disabled={sending || uploading}
-                  aria-label="Send message"
-                  className="h-10 w-10 shrink-0 rounded-full bg-[#6366F1] text-white hover:bg-[#4F46E5] active:scale-95 transition flex items-center justify-center cursor-pointer disabled:opacity-40"
-                >
-                  <ArrowUp className="h-5 w-5 stroke-[2.2]" aria-hidden="true" />
-                </button>
-              ) : (
-                <button
-                  type="button"
-                  onClick={() => setRecordingVoice(true)}
-                  aria-label="Record voice message"
-                  title="Record Voice Message"
-                  className="h-10 w-10 shrink-0 rounded-full bg-[#18181B] border border-white/[0.1] text-[#818CF8] hover:bg-[#6366F1] hover:text-white active:scale-95 transition flex items-center justify-center cursor-pointer"
-                >
-                  <Mic className="h-4 w-4" aria-hidden="true" />
-                </button>
+            </m.div>
+          ) : (
+            <m.form
+              key="text-composer-mode"
+              initial={{ opacity: 0, y: 4 }}
+              animate={{ opacity: 1, y: 0, transition: TRANSITION_VIEW }}
+              exit={{ opacity: 0, y: 4, transition: TRANSITION_FAST_EXIT }}
+              onSubmit={handleSubmit}
+              className="space-y-2"
+            >
+              {isTtsCommand && (
+                <div className="inline-flex items-center gap-1.5 rounded-full bg-[#6366F1]/15 border border-[#6366F1]/35 px-2.5 py-0.5 text-[11px] font-semibold text-[#818CF8]">
+                  <Volume2 className="h-3 w-3" aria-hidden="true" />
+                  <span>/tts voice broadcast active</span>
+                </div>
               )}
-            </div>
-          </form>
-        )}
+
+              <div className="flex items-end gap-1.5">
+                <input
+                  ref={fileInputRef}
+                  type="file"
+                  multiple
+                  accept={ALLOWED_ACCEPT}
+                  onChange={(e) => {
+                    addFiles(e.target.files);
+                    e.target.value = '';
+                  }}
+                  className="sr-only"
+                />
+
+                <m.button
+                  type="button"
+                  whileTap={PRESS_TAP_ICON}
+                  onClick={() => fileInputRef.current?.click()}
+                  aria-label="Attach image, video, or PDF"
+                  title="Attach media or PDF"
+                  className="h-10 w-10 shrink-0 rounded-full bg-[#121215] border border-white/[0.08] text-[#A1A1AA] hover:text-[#FAFAFA] flex items-center justify-center transition-colors cursor-pointer"
+                >
+                  <Paperclip className="h-4 w-4" aria-hidden="true" />
+                </m.button>
+
+                <m.button
+                  type="button"
+                  whileTap={PRESS_TAP_ICON}
+                  onClick={onOpenPollModal}
+                  aria-label="Create poll"
+                  title="Create Poll"
+                  className="h-10 w-10 shrink-0 rounded-full bg-[#121215] border border-white/[0.08] text-[#A1A1AA] hover:text-[#FAFAFA] flex items-center justify-center transition-colors cursor-pointer"
+                >
+                  <BarChart3 className="h-4 w-4" aria-hidden="true" />
+                </m.button>
+
+                <div className="flex-1 min-w-0 flex items-end rounded-2xl bg-[#121215] border border-white/[0.08] focus-within:border-[#6366F1]/80 px-3 py-1.5 transition-colors">
+                  <textarea
+                    rows={1}
+                    maxLength={4000}
+                    value={draft}
+                    onChange={onDraftChange}
+                    onKeyDown={handleKeyDown}
+                    placeholder={placeholder}
+                    className="flex-1 min-w-0 max-h-28 bg-transparent text-[15px] text-[#FAFAFA] placeholder:text-[#71717A] resize-none leading-snug py-1 focus:outline-none"
+                  />
+                  <m.button
+                    type="button"
+                    whileTap={PRESS_TAP_ICON}
+                    onClick={onOpenStickerPicker}
+                    aria-label="Open stickers"
+                    title="Stickers"
+                    className="h-8 w-8 shrink-0 rounded-full text-[#A1A1AA] hover:text-[#818CF8] flex items-center justify-center transition-colors cursor-pointer"
+                  >
+                    <Smile className="h-4 w-4" aria-hidden="true" />
+                  </m.button>
+                </div>
+
+                <AnimatePresence mode="wait" initial={false}>
+                  {draft.trim() || queuedFiles.length > 0 ? (
+                    <m.button
+                      key="composer-send-btn"
+                      type="submit"
+                      initial={{ opacity: 0, scale: 0.85 }}
+                      animate={{ opacity: 1, scale: 1, transition: { duration: 0.12 } }}
+                      exit={{ opacity: 0, scale: 0.85, transition: { duration: 0.1 } }}
+                      whileTap={PRESS_TAP_ICON}
+                      disabled={sending || uploading}
+                      aria-label="Send message"
+                      className="h-10 w-10 shrink-0 rounded-full bg-[#6366F1] text-white hover:bg-[#4F46E5] transition-colors flex items-center justify-center cursor-pointer disabled:opacity-40"
+                    >
+                      <ArrowUp className="h-5 w-5 stroke-[2.2]" aria-hidden="true" />
+                    </m.button>
+                  ) : (
+                    <m.button
+                      key="composer-mic-btn"
+                      type="button"
+                      initial={{ opacity: 0, scale: 0.85 }}
+                      animate={{ opacity: 1, scale: 1, transition: { duration: 0.12 } }}
+                      exit={{ opacity: 0, scale: 0.85, transition: { duration: 0.1 } }}
+                      whileTap={PRESS_TAP_ICON}
+                      onClick={() => setRecordingVoice(true)}
+                      aria-label="Record voice message"
+                      title="Record Voice Message"
+                      className="h-10 w-10 shrink-0 rounded-full bg-[#18181B] border border-white/[0.1] text-[#818CF8] hover:bg-[#6366F1] hover:text-white transition-colors flex items-center justify-center cursor-pointer"
+                    >
+                      <Mic className="h-4 w-4" aria-hidden="true" />
+                    </m.button>
+                  )}
+                </AnimatePresence>
+              </div>
+            </m.form>
+          )}
+        </AnimatePresence>
       </div>
     </div>
   );

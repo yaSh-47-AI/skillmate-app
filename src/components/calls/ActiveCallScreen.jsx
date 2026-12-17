@@ -1,4 +1,5 @@
 import { useEffect, useRef } from 'react';
+import { AnimatePresence, m, useIsPresent } from 'framer-motion';
 import {
   ChevronDown,
   Mic,
@@ -14,6 +15,11 @@ import { ConnectionState } from 'livekit-client';
 import { useCall } from '../../context/CallContext.jsx';
 import { formatCallTimer } from '../../utils/callAudio.js';
 import { Avatar } from '../ui/Avatar.jsx';
+import {
+  PRESS_TAP_ICON,
+  SPRING_SHEET,
+  TRANSITION_FAST_EXIT,
+} from '../../lib/motion.js';
 
 function VideoTrackSurface({ track, mirror = false, className = '' }) {
   const videoRef = useRef(null);
@@ -43,38 +49,32 @@ function VideoTrackSurface({ track, mirror = false, className = '' }) {
   );
 }
 
-export function ActiveCallScreen() {
-  const {
-    callState,
-    isMinimized,
-    callType,
-    remoteUser,
-    durationSec,
-    isMuted,
-    isCameraOn,
-    facingMode,
-    isSpeakerOn,
-    isRemoteMuted,
-    isRemoteCameraOn,
-    activeSpeakers,
-    localVideoTrack,
-    remoteVideoTrack,
-    connectionState,
-    endCall,
-    cancelCall,
-    toggleMute,
-    toggleCamera,
-    flipCamera,
-    toggleSpeaker,
-    minimizeCall,
-  } = useCall();
-
-  const isVisible =
-    (callState === 'outgoing' || callState === 'connecting' || callState === 'active') &&
-    !isMinimized;
+function ActiveCallLayer({
+  callState,
+  callType,
+  remoteUser,
+  durationSec,
+  isMuted,
+  isCameraOn,
+  facingMode,
+  isSpeakerOn,
+  isRemoteMuted,
+  isRemoteCameraOn,
+  activeSpeakers,
+  localVideoTrack,
+  remoteVideoTrack,
+  connectionState,
+  endCall,
+  cancelCall,
+  toggleMute,
+  toggleCamera,
+  flipCamera,
+  toggleSpeaker,
+  minimizeCall,
+}) {
+  const isPresent = useIsPresent();
 
   useEffect(() => {
-    if (!isVisible) return undefined;
     const onKeyDown = (e) => {
       if (e.key === 'Escape') {
         e.preventDefault();
@@ -83,9 +83,7 @@ export function ActiveCallScreen() {
     };
     window.addEventListener('keydown', onKeyDown);
     return () => window.removeEventListener('keydown', onKeyDown);
-  }, [isVisible, minimizeCall]);
-
-  if (!isVisible) return null;
+  }, [minimizeCall]);
 
   const peerName = remoteUser?.name || 'SkillMate Member';
   const hasRemoteVideo = Boolean(remoteVideoTrack) && isRemoteCameraOn;
@@ -110,11 +108,16 @@ export function ActiveCallScreen() {
   };
 
   return (
-    <div
+    <m.div
       role="dialog"
       aria-modal="true"
       aria-label={`Active ${isVideoStage ? 'video' : 'voice'} call with ${peerName}`}
-      className="fixed inset-0 z-[70] bg-[#09090B] flex flex-col justify-between overflow-hidden select-none"
+      initial={{ opacity: 0, scale: 0.96 }}
+      animate={{ opacity: 1, scale: 1, transition: SPRING_SHEET }}
+      exit={{ opacity: 0, scale: 0.96, transition: TRANSITION_FAST_EXIT }}
+      className={`fixed inset-0 z-[70] bg-[#09090B] flex flex-col justify-between overflow-hidden select-none ${
+        isPresent ? 'pointer-events-auto' : 'pointer-events-none'
+      }`}
     >
       {/* Background / Remote Video Feed or Obsidian Audio Stage */}
       {isVideoStage && hasRemoteVideo ? (
@@ -173,15 +176,16 @@ export function ActiveCallScreen() {
 
       {/* Top Overlay Header Bar */}
       <header className="relative z-10 pt-[calc(0.75rem+env(safe-area-inset-top))] px-4 pb-6 bg-gradient-to-b from-black/80 via-black/40 to-transparent flex items-center justify-between gap-3">
-        <button
+        <m.button
           type="button"
+          whileTap={PRESS_TAP_ICON}
           onClick={minimizeCall}
           aria-label="Minimize call"
           title="Minimize call"
-          className="h-10 w-10 rounded-full bg-[#121215]/80 backdrop-blur-md border border-white/[0.12] text-[#FAFAFA] flex items-center justify-center active:scale-90 transition cursor-pointer shrink-0"
+          className="h-10 w-10 rounded-full surface-frosted text-[#FAFAFA] flex items-center justify-center cursor-pointer shrink-0"
         >
           <ChevronDown className="h-5 w-5" aria-hidden="true" />
-        </button>
+        </m.button>
 
         <div className="min-w-0 text-center">
           <p className="text-sm font-semibold text-[#FAFAFA] truncate">
@@ -201,16 +205,17 @@ export function ActiveCallScreen() {
           </div>
         </div>
 
-        <button
+        <m.button
           type="button"
+          whileTap={PRESS_TAP_ICON}
           onClick={toggleSpeaker}
           aria-label={isSpeakerOn ? 'Speaker on' : 'Speaker off'}
           aria-pressed={isSpeakerOn}
           title={isSpeakerOn ? 'Speakerphone On' : 'Earpiece / Default Audio'}
-          className={`h-10 w-10 rounded-full backdrop-blur-md border flex items-center justify-center active:scale-90 transition cursor-pointer shrink-0 ${
+          className={`h-10 w-10 rounded-full surface-frosted flex items-center justify-center cursor-pointer shrink-0 transition-colors ${
             isSpeakerOn
-              ? 'bg-[#6366F1]/25 border-[#6366F1]/45 text-[#FAFAFA]'
-              : 'bg-[#121215]/80 border-white/[0.12] text-[#A1A1AA]'
+              ? 'border-[#6366F1]/50 text-[#FAFAFA] bg-[#6366F1]/25'
+              : 'text-[#A1A1AA]'
           }`}
         >
           {isSpeakerOn ? (
@@ -218,38 +223,45 @@ export function ActiveCallScreen() {
           ) : (
             <VolumeX className="h-4.5 w-4.5" aria-hidden="true" />
           )}
-        </button>
+        </m.button>
       </header>
 
       {/* Self-View Rounded Corner PiP Preview */}
       {hasLocalVideo && (
-        <div className="fixed bottom-[calc(7.25rem+env(safe-area-inset-bottom))] right-4 z-20 w-28 h-40 rounded-2xl overflow-hidden border border-white/[0.18] bg-[#121215] shadow-2xl">
+        <m.div
+          initial={{ opacity: 0, scale: 0.9 }}
+          animate={{ opacity: 1, scale: 1, transition: SPRING_SHEET }}
+          exit={{ opacity: 0, scale: 0.9, transition: TRANSITION_FAST_EXIT }}
+          className="fixed bottom-[calc(7.25rem+env(safe-area-inset-bottom))] right-4 z-20 w-28 h-40 rounded-2xl overflow-hidden border border-white/[0.18] bg-[#121215] shadow-2xl"
+        >
           <VideoTrackSurface
             track={localVideoTrack}
             mirror={facingMode === 'user'}
           />
-          <button
+          <m.button
             type="button"
+            whileTap={PRESS_TAP_ICON}
             onClick={flipCamera}
             aria-label="Flip front or back camera"
             title="Tap to flip camera"
-            className="absolute bottom-2 right-2 h-7 w-7 rounded-full bg-black/65 backdrop-blur-md border border-white/[0.18] text-white flex items-center justify-center active:scale-90 transition cursor-pointer"
+            className="absolute bottom-2 right-2 h-7 w-7 rounded-full surface-frosted text-white flex items-center justify-center cursor-pointer"
           >
             <RefreshCw className="h-3.5 w-3.5" aria-hidden="true" />
-          </button>
-        </div>
+          </m.button>
+        </m.div>
       )}
 
-      {/* Bottom Floating Call Controls Pill */}
+      {/* Bottom Floating Glass Call Controls Pill */}
       <footer className="relative z-10 pb-[calc(1.5rem+env(safe-area-inset-bottom))] pt-8 px-4 bg-gradient-to-t from-black/85 via-black/40 to-transparent flex justify-center">
-        <div className="inline-flex items-center gap-3 rounded-full bg-[#121215]/90 backdrop-blur-xl border border-white/[0.12] px-4 py-2.5 shadow-2xl">
-          <button
+        <div className="inline-flex items-center gap-3 rounded-full surface-frosted px-4 py-2.5 shadow-2xl">
+          <m.button
             type="button"
+            whileTap={PRESS_TAP_ICON}
             onClick={toggleMute}
             disabled={callState === 'outgoing' || callState === 'connecting'}
             aria-label={isMuted ? 'Unmute microphone' : 'Mute microphone'}
             aria-pressed={isMuted}
-            className={`h-12 w-12 rounded-full flex items-center justify-center transition active:scale-90 cursor-pointer disabled:opacity-40 ${
+            className={`h-12 w-12 rounded-full flex items-center justify-center transition-colors cursor-pointer disabled:opacity-40 ${
               isMuted
                 ? 'bg-[#FAFAFA] text-[#09090B]'
                 : 'bg-[#18181B] border border-white/[0.08] text-[#FAFAFA] hover:bg-white/[0.1]'
@@ -260,16 +272,17 @@ export function ActiveCallScreen() {
             ) : (
               <Mic className="h-5 w-5" aria-hidden="true" />
             )}
-          </button>
+          </m.button>
 
-          <button
+          <m.button
             type="button"
+            whileTap={PRESS_TAP_ICON}
             onClick={toggleCamera}
             disabled={callState === 'outgoing' || callState === 'connecting'}
             aria-label={isCameraOn ? 'Turn camera off' : 'Turn camera on'}
             aria-pressed={isCameraOn}
             title={isVideoStage ? 'Toggle Camera' : 'Upgrade to Video Call'}
-            className={`h-12 w-12 rounded-full flex items-center justify-center transition active:scale-90 cursor-pointer disabled:opacity-40 ${
+            className={`h-12 w-12 rounded-full flex items-center justify-center transition-colors cursor-pointer disabled:opacity-40 ${
               isCameraOn
                 ? 'bg-[#6366F1] text-white'
                 : 'bg-[#18181B] border border-white/[0.08] text-[#FAFAFA] hover:bg-white/[0.1]'
@@ -280,32 +293,74 @@ export function ActiveCallScreen() {
             ) : (
               <VideoOff className="h-5 w-5" aria-hidden="true" />
             )}
-          </button>
+          </m.button>
 
           {isVideoStage && (
-            <button
+            <m.button
               type="button"
+              whileTap={PRESS_TAP_ICON}
               onClick={flipCamera}
               disabled={!isCameraOn}
               aria-label="Flip camera"
               title="Flip front/back camera"
-              className="h-12 w-12 rounded-full bg-[#18181B] border border-white/[0.08] text-[#FAFAFA] hover:bg-white/[0.1] flex items-center justify-center transition active:scale-90 cursor-pointer disabled:opacity-35"
+              className="h-12 w-12 rounded-full bg-[#18181B] border border-white/[0.08] text-[#FAFAFA] hover:bg-white/[0.1] flex items-center justify-center transition-colors cursor-pointer disabled:opacity-35"
             >
               <RefreshCw className="h-5 w-5" aria-hidden="true" />
-            </button>
+            </m.button>
           )}
 
-          <button
+          <m.button
             type="button"
+            whileTap={PRESS_TAP_ICON}
             onClick={handlePrimaryHangup}
             aria-label={callState === 'outgoing' ? 'Cancel call' : 'End call'}
-            className="h-12 px-5 rounded-full bg-[#EF4444] hover:bg-[#DC2626] text-white flex items-center justify-center gap-2 font-semibold text-xs shadow-lg shadow-[#EF4444]/30 active:scale-90 transition cursor-pointer"
+            className="h-12 px-5 rounded-full bg-[#EF4444] hover:bg-[#DC2626] text-white flex items-center justify-center gap-2 font-semibold text-xs shadow-lg shadow-[#EF4444]/30 cursor-pointer"
           >
             <PhoneOff className="h-5 w-5" aria-hidden="true" />
             {callState === 'outgoing' && <span>Cancel</span>}
-          </button>
+          </m.button>
         </div>
       </footer>
-    </div>
+    </m.div>
+  );
+}
+
+export function ActiveCallScreen() {
+  const ctx = useCall();
+  const isVisible =
+    (ctx.callState === 'outgoing' ||
+      ctx.callState === 'connecting' ||
+      ctx.callState === 'active') &&
+    !ctx.isMinimized;
+
+  return (
+    <AnimatePresence>
+      {isVisible && (
+        <ActiveCallLayer
+          key="active-call-screen"
+          callState={ctx.callState}
+          callType={ctx.callType}
+          remoteUser={ctx.remoteUser}
+          durationSec={ctx.durationSec}
+          isMuted={ctx.isMuted}
+          isCameraOn={ctx.isCameraOn}
+          facingMode={ctx.facingMode}
+          isSpeakerOn={ctx.isSpeakerOn}
+          isRemoteMuted={ctx.isRemoteMuted}
+          isRemoteCameraOn={ctx.isRemoteCameraOn}
+          activeSpeakers={ctx.activeSpeakers}
+          localVideoTrack={ctx.localVideoTrack}
+          remoteVideoTrack={ctx.remoteVideoTrack}
+          connectionState={ctx.connectionState}
+          endCall={ctx.endCall}
+          cancelCall={ctx.cancelCall}
+          toggleMute={ctx.toggleMute}
+          toggleCamera={ctx.toggleCamera}
+          flipCamera={ctx.flipCamera}
+          toggleSpeaker={ctx.toggleSpeaker}
+          minimizeCall={ctx.minimizeCall}
+        />
+      )}
+    </AnimatePresence>
   );
 }

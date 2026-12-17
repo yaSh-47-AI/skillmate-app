@@ -1,6 +1,8 @@
 import { useState } from 'react';
+import { m } from 'framer-motion';
 import { BarChart3, Check, Clock } from 'lucide-react';
 import { chatApi } from '../../api/chat.js';
+import { EASE_FLUID, PRESS_TAP } from '../../lib/motion.js';
 
 function formatExpiresLabel(expiresAt, isExpired) {
   if (isExpired) return 'Poll closed';
@@ -72,23 +74,26 @@ export function PollCard({ poll, onPollUpdated, onError }) {
           const pct = totalVotes > 0 ? Math.round((count / totalVotes) * 100) : 0;
 
           return (
-            <button
+            <m.button
               key={opt.id}
               type="button"
+              whileTap={poll.isExpired || voting ? undefined : PRESS_TAP}
               disabled={poll.isExpired || voting}
               onClick={() => handleToggleOption(opt.id)}
               aria-pressed={isSelected}
-              className={`relative w-full overflow-hidden rounded-xl border px-3 py-2 text-left transition active:scale-[0.99] cursor-pointer disabled:cursor-default ${
+              className={`relative w-full overflow-hidden rounded-xl border px-3 py-2 text-left transition-colors cursor-pointer disabled:cursor-default ${
                 isSelected
                   ? 'border-[#6366F1]/60 bg-[#6366F1]/10'
                   : 'border-white/[0.08] bg-[#09090B]'
               }`}
             >
-              <div
-                className={`absolute inset-y-0 left-0 transition-all duration-300 ${
+              <m.div
+                initial={false}
+                animate={{ scaleX: pct / 100 }}
+                transition={{ duration: 0.24, ease: EASE_FLUID }}
+                className={`absolute inset-y-0 left-0 w-full origin-left ${
                   isSelected ? 'bg-[#6366F1]/25' : 'bg-white/[0.05]'
                 }`}
-                style={{ width: `${pct}%` }}
                 aria-hidden="true"
               />
               <div className="relative flex items-center justify-between gap-2 text-xs">
@@ -104,7 +109,7 @@ export function PollCard({ poll, onPollUpdated, onError }) {
                   <span className="text-[#71717A]">({count})</span>
                 </span>
               </div>
-            </button>
+            </m.button>
           );
         })}
       </div>

@@ -1,4 +1,6 @@
-import { useMemo, useState } from 'react';
+import { useMemo, useState, useId } from 'react';
+import { m } from 'framer-motion';
+import { PRESS_TAP, SPRING_PILL } from '../../lib/motion.js';
 import {
   Bookmark,
   ChevronDown,
@@ -80,6 +82,7 @@ export function ServerChannelDrawer({
   const [inboxSearch, setInboxSearch] = useState('');
   const [inboxFilter, setInboxFilter] = useState('all');
   const [collapsedCats, setCollapsedCats] = useState({});
+  const filterLayoutId = useId();
 
   const filteredConversations = useMemo(() => {
     const q = inboxSearch.trim().toLowerCase();
@@ -305,21 +308,31 @@ export function ServerChannelDrawer({
                   { id: 'all', label: 'All' },
                   { id: 'dm', label: 'DMs' },
                   { id: 'circle', label: 'Circles' },
-                ].map((item) => (
-                  <button
-                    key={item.id}
-                    type="button"
-                    aria-pressed={inboxFilter === item.id}
-                    onClick={() => setInboxFilter(item.id)}
-                    className={`min-h-[28px] px-3 rounded-full text-[11px] font-semibold active:scale-[0.98] transition cursor-pointer ${
-                      inboxFilter === item.id
-                        ? 'bg-[#6366F1] text-white'
-                        : 'bg-[#18181B] text-[#A1A1AA]'
-                    }`}
-                  >
-                    {item.label}
-                  </button>
-                ))}
+                ].map((item) => {
+                  const selected = inboxFilter === item.id;
+                  return (
+                    <m.button
+                      key={item.id}
+                      type="button"
+                      aria-pressed={selected}
+                      whileTap={PRESS_TAP}
+                      onClick={() => setInboxFilter(item.id)}
+                      className={`relative min-h-[28px] px-3 rounded-full text-[11px] font-semibold transition-colors cursor-pointer ${
+                        selected ? 'text-white' : 'bg-[#18181B] text-[#A1A1AA] hover:text-[#FAFAFA]'
+                      }`}
+                    >
+                      {selected && (
+                        <m.span
+                          layoutId={`${filterLayoutId}-inbox`}
+                          transition={SPRING_PILL}
+                          aria-hidden="true"
+                          className="absolute inset-0 rounded-full bg-[#6366F1]"
+                        />
+                      )}
+                      <span className="relative z-10">{item.label}</span>
+                    </m.button>
+                  );
+                })}
               </div>
             </div>
 
@@ -329,12 +342,12 @@ export function ServerChannelDrawer({
                   {[1, 2, 3].map((i) => (
                     <div
                       key={i}
-                      className="flex items-center gap-2.5 p-2.5 rounded-xl bg-[#18181B]/60 animate-pulse"
+                      className="flex items-center gap-2.5 p-2.5 rounded-xl bg-[#18181B]/60"
                     >
-                      <div className="h-9 w-9 rounded-full bg-white/[0.06] shrink-0" />
+                      <div className="h-9 w-9 rounded-full skeleton-shimmer shrink-0" />
                       <div className="flex-1 space-y-1.5">
-                        <div className="h-3 w-1/2 rounded bg-white/[0.06]" />
-                        <div className="h-2.5 w-3/4 rounded bg-white/[0.04]" />
+                        <div className="h-3 w-1/2 rounded skeleton-shimmer" />
+                        <div className="h-2.5 w-3/4 rounded skeleton-shimmer" />
                       </div>
                     </div>
                   ))}
@@ -552,7 +565,7 @@ export function ServerChannelDrawer({
                   {[1, 2, 3, 4].map((i) => (
                     <div
                       key={i}
-                      className="h-8 rounded-lg bg-white/[0.05] animate-pulse"
+                      className="h-8 rounded-lg skeleton-shimmer"
                     />
                   ))}
                 </div>

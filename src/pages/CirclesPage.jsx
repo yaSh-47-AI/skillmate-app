@@ -1,5 +1,7 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useId, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
+import { m } from 'framer-motion';
+import { PRESS_TAP, SPRING_PILL } from '../lib/motion.js';
 import {
   AlertCircle,
   MessageSquare,
@@ -18,6 +20,7 @@ export function CirclesPage() {
   const navigate = useNavigate();
 
   const [tab, setTab] = useState('my');
+  const tabLayoutId = useId();
   const [queryText, setQueryText] = useState('');
   const [debouncedQuery, setDebouncedQuery] = useState('');
   const [activeTopic, setActiveTopic] = useState('All');
@@ -149,46 +152,42 @@ export function CirclesPage() {
         aria-label="Circle views"
         className="grid grid-cols-2 gap-1 p-1 rounded-full bg-[#121215] border border-white/[0.08]"
       >
-        <button
-          type="button"
-          role="tab"
-          aria-selected={tab === 'my'}
-          onClick={() => setTab('my')}
-          className={`min-h-[38px] rounded-full text-xs font-semibold transition duration-150 active:scale-[0.98] flex items-center justify-center gap-1.5 cursor-pointer ${
-            tab === 'my'
-              ? 'bg-[#6366F1] text-white'
-              : 'text-[#A1A1AA]'
-          }`}
-        >
-          <span>My Circles</span>
-          <span
-            className={`tabular-nums text-[11px] ${
-              tab === 'my' ? 'text-white/80' : 'text-[#71717A]'
-            }`}
-          >
-            {myCircles.length}
-          </span>
-        </button>
-        <button
-          type="button"
-          role="tab"
-          aria-selected={tab === 'explore'}
-          onClick={() => setTab('explore')}
-          className={`min-h-[38px] rounded-full text-xs font-semibold transition duration-150 active:scale-[0.98] flex items-center justify-center gap-1.5 cursor-pointer ${
-            tab === 'explore'
-              ? 'bg-[#6366F1] text-white'
-              : 'text-[#A1A1AA]'
-          }`}
-        >
-          <span>Explore</span>
-          <span
-            className={`tabular-nums text-[11px] ${
-              tab === 'explore' ? 'text-white/80' : 'text-[#71717A]'
-            }`}
-          >
-            {exploreCircles.length}
-          </span>
-        </button>
+        {[
+          { id: 'my', label: 'My Circles', count: myCircles.length },
+          { id: 'explore', label: 'Explore', count: exploreCircles.length },
+        ].map((item) => {
+          const selected = tab === item.id;
+          return (
+            <m.button
+              key={item.id}
+              type="button"
+              role="tab"
+              aria-selected={selected}
+              whileTap={PRESS_TAP}
+              onClick={() => setTab(item.id)}
+              className={`relative min-h-[38px] rounded-full text-xs font-semibold transition-colors duration-150 flex items-center justify-center gap-1.5 cursor-pointer ${
+                selected ? 'text-white' : 'text-[#A1A1AA] hover:text-[#FAFAFA]'
+              }`}
+            >
+              {selected && (
+                <m.span
+                  layoutId={`${tabLayoutId}-circles`}
+                  transition={SPRING_PILL}
+                  aria-hidden="true"
+                  className="absolute inset-0 rounded-full bg-[#6366F1]"
+                />
+              )}
+              <span className="relative z-10">{item.label}</span>
+              <span
+                className={`relative z-10 tabular-nums text-[11px] ${
+                  selected ? 'text-white/80' : 'text-[#71717A]'
+                }`}
+              >
+                {item.count}
+              </span>
+            </m.button>
+          );
+        })}
       </div>
 
       <div className="space-y-2.5 min-w-0">
@@ -257,9 +256,9 @@ export function CirclesPage() {
         <div className="space-y-3.5">
           {[1, 2, 3].map((idx) => (
             <Card key={idx} className="p-4 space-y-3">
-              <div className="h-4 w-24 rounded bg-white/[0.06] animate-pulse" />
-              <div className="h-5 w-1/2 rounded bg-white/[0.06] animate-pulse" />
-              <div className="h-8 rounded bg-white/[0.04] animate-pulse" />
+              <div className="h-4 w-24 rounded skeleton-shimmer" />
+              <div className="h-5 w-1/2 rounded skeleton-shimmer" />
+              <div className="h-8 rounded skeleton-shimmer" />
             </Card>
           ))}
         </div>

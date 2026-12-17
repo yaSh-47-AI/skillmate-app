@@ -1,4 +1,6 @@
 import { useRef, useState } from 'react';
+import { m } from 'framer-motion';
+import { EASE_FLUID, PRESS_TAP_ICON } from '../../lib/motion.js';
 import {
   AlertTriangle,
   Bookmark,
@@ -29,6 +31,7 @@ export function MessageBubble({
   canPin = false,
   canCallBack = false,
   isHighlighted = false,
+  isLiveNew = false,
   onOpenActions,
   onOpenReactionPicker,
   onToggleReaction,
@@ -49,13 +52,23 @@ export function MessageBubble({
   const reactPressTimerRef = useRef(null);
 
   if (message?.messageType === 'call_event') {
-    return (
+    const bubble = (
       <CallEventBubble
         message={message}
         currentUserId={currentUserId}
         canCallBack={canCallBack}
         onCallBack={onCallBack}
       />
+    );
+    if (!isLiveNew) return bubble;
+    return (
+      <m.div
+        initial={{ opacity: 0, y: 8 }}
+        animate={{ opacity: 1, y: 0 }}
+        transition={{ duration: 0.16, ease: EASE_FLUID }}
+      >
+        {bubble}
+      </m.div>
     );
   }
 
@@ -108,9 +121,19 @@ export function MessageBubble({
     }
   };
 
+  const Container = isLiveNew ? m.article : 'article';
+  const liveMotionProps = isLiveNew
+    ? {
+        initial: { opacity: 0, y: 8 },
+        animate: { opacity: 1, y: 0 },
+        transition: { duration: 0.16, ease: EASE_FLUID },
+      }
+    : {};
+
   return (
-    <article
+    <Container
       id={`msg-${message.id}`}
+      {...liveMotionProps}
       onTouchStart={startMsgLongPress}
       onTouchEnd={cancelMsgLongPress}
       onTouchMove={cancelMsgLongPress}
@@ -409,9 +432,12 @@ export function MessageBubble({
               const isBursting = r.isSuper && burstKey === bucketKey;
 
               return (
-                <button
+                <m.button
                   key={bucketKey}
                   type="button"
+                  whileTap={PRESS_TAP_ICON}
+                  layout
+                  transition={{ duration: 0.15, ease: EASE_FLUID }}
                   onClick={() => {
                     if (r.isSuper && !r.me) {
                       setBurstKey(bucketKey);
@@ -432,7 +458,7 @@ export function MessageBubble({
                   }}
                   aria-pressed={r.me}
                   title="Tap to toggle · Long-press to see who reacted"
-                  className={`inline-flex items-center gap-1 rounded-full px-2.5 py-1 text-xs font-semibold active:scale-95 transition cursor-pointer ${
+                  className={`inline-flex items-center gap-1 rounded-full px-2.5 py-1 text-xs font-semibold transition-colors cursor-pointer ${
                     r.isSuper
                       ? `super-reaction-pill ${isBursting ? 'super-reaction-burst' : ''} text-[#FAFAFA]`
                       : r.me
@@ -445,12 +471,12 @@ export function MessageBubble({
                     <Sparkles className="h-2.5 w-2.5 text-[#F59E0B]" aria-hidden="true" />
                   )}
                   <span className="tabular-nums text-[11px]">{r.count}</span>
-                </button>
+                </m.button>
               );
             })}
           </div>
         )}
       </div>
-    </article>
+    </Container>
   );
 }

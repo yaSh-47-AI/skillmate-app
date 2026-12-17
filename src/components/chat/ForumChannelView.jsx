@@ -1,4 +1,6 @@
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useId, useMemo, useState } from 'react';
+import { m } from 'framer-motion';
+import { PRESS_TAP, SPRING_PILL } from '../../lib/motion.js';
 import {
   ChevronDown,
   ChevronRight,
@@ -33,6 +35,7 @@ export function ForumChannelView({
   const [layout, setLayout] = useState(channel?.forumLayout || 'list');
   const [guidelinesOpen, setGuidelinesOpen] = useState(Boolean(channel?.guidelines));
   const [createOpen, setCreateOpen] = useState(false);
+  const layoutToggleId = useId();
 
   useEffect(() => {
     setLayout(channel?.forumLayout || 'list');
@@ -177,34 +180,36 @@ export function ForumChannelView({
             aria-label="Forum layout"
             className="inline-flex items-center rounded-full bg-[#121215] border border-white/[0.08] p-0.5"
           >
-            <button
-              type="button"
-              onClick={() => setLayout('list')}
-              aria-label="List layout"
-              aria-pressed={layout === 'list'}
-              className={`h-7 px-2.5 rounded-full flex items-center gap-1 text-[11px] font-medium cursor-pointer ${
-                layout === 'list'
-                  ? 'bg-[#6366F1] text-white'
-                  : 'text-[#A1A1AA]'
-              }`}
-            >
-              <LayoutList className="h-3.5 w-3.5" aria-hidden="true" />
-              <span>List</span>
-            </button>
-            <button
-              type="button"
-              onClick={() => setLayout('gallery')}
-              aria-label="Gallery layout"
-              aria-pressed={layout === 'gallery'}
-              className={`h-7 px-2.5 rounded-full flex items-center gap-1 text-[11px] font-medium cursor-pointer ${
-                layout === 'gallery'
-                  ? 'bg-[#6366F1] text-white'
-                  : 'text-[#A1A1AA]'
-              }`}
-            >
-              <LayoutGrid className="h-3.5 w-3.5" aria-hidden="true" />
-              <span>Gallery</span>
-            </button>
+            {[
+              { id: 'list', label: 'List', Icon: LayoutList },
+              { id: 'gallery', label: 'Gallery', Icon: LayoutGrid },
+            ].map(({ id, label, Icon }) => {
+              const selected = layout === id;
+              return (
+                <m.button
+                  key={id}
+                  type="button"
+                  whileTap={PRESS_TAP}
+                  onClick={() => setLayout(id)}
+                  aria-label={`${label} layout`}
+                  aria-pressed={selected}
+                  className={`relative h-7 px-2.5 rounded-full flex items-center gap-1 text-[11px] font-medium transition-colors cursor-pointer ${
+                    selected ? 'text-white' : 'text-[#A1A1AA] hover:text-[#FAFAFA]'
+                  }`}
+                >
+                  {selected && (
+                    <m.span
+                      layoutId={`${layoutToggleId}-forum`}
+                      transition={SPRING_PILL}
+                      aria-hidden="true"
+                      className="absolute inset-0 rounded-full bg-[#6366F1]"
+                    />
+                  )}
+                  <Icon className="relative z-10 h-3.5 w-3.5" aria-hidden="true" />
+                  <span className="relative z-10">{label}</span>
+                </m.button>
+              );
+            })}
           </div>
         </div>
 
@@ -257,10 +262,10 @@ export function ForumChannelView({
           {[1, 2, 3].map((i) => (
             <div
               key={i}
-              className="rounded-2xl bg-[#121215] border border-white/[0.08] p-4 space-y-2.5 animate-pulse"
+              className="rounded-2xl bg-[#121215] border border-white/[0.08] p-4 space-y-2.5"
             >
-              <div className="h-4 w-2/3 rounded bg-white/[0.06]" />
-              <div className="h-3 w-1/3 rounded bg-white/[0.04]" />
+              <div className="h-4 w-2/3 rounded skeleton-shimmer" />
+              <div className="h-3 w-1/3 rounded skeleton-shimmer" />
             </div>
           ))}
         </div>

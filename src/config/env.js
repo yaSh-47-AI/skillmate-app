@@ -8,7 +8,7 @@ export const SOCKET_BASE_URL = (
   import.meta.env.VITE_SOCKET_URL || BACKEND_ORIGIN
 ).replace(/\/$/, '');
 
-export const APP_BUNDLE_VERSION = '1.0.0';
+export const APP_BUNDLE_VERSION = '1.1.0';
 
 export const OTA_VERSION_URL =
   'https://github.com/yaSh-47-AI/skillmate-app/releases/latest/download/version.json';

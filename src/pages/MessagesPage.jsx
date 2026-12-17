@@ -1,5 +1,13 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
+import { AnimatePresence, m, useIsPresent } from 'framer-motion';
+import {
+  DRAWER_TRANSITION,
+  TOAST_DROP_TRANSITION,
+  TRANSITION_BACKDROP,
+  TRANSITION_VIEW,
+} from '../lib/motion.js';
+import { useOverlayBackDismiss } from '../lib/overlayStack.js';
 import {
   ArrowLeft,
   Bell,
@@ -158,6 +166,7 @@ export function MessagesPage() {
   const typingTimerRef = useRef(null);
   const isTypingSelfRef = useRef(false);
   const messagesEndRef = useRef(null);
+  const liveMessageIdsRef = useRef(new Set());
 
   useEffect(() => {
     if (!toastMsg) return;
@@ -326,6 +335,7 @@ export function MessagesPage() {
 
   // Load room messages
   useEffect(() => {
+    liveMessageIdsRef.current.clear();
     if (!hasActiveRoom) {
       setMessages([]);
       setHasMore(false);
@@ -457,6 +467,7 @@ export function MessagesPage() {
     const handleConvMessage = ({ message }) => {
       if (!message) return;
       if (message.conversationId === activeConversationId) {
+        liveMessageIdsRef.current.add(message.id);
         setMessages((prev) =>
           prev.some((m) => m.id === message.id) ? prev : [...prev, message]
         );
@@ -497,6 +508,7 @@ export function MessagesPage() {
     const handleChannelMessage = ({ message }) => {
       if (!message) return;
       if (message.channelId === activeChannelId && !activeThreadId) {
+        liveMessageIdsRef.current.add(message.id);
         setMessages((prev) =>
           prev.some((m) => m.id === message.id) ? prev : [...prev, message]
         );
@@ -515,6 +527,7 @@ export function MessagesPage() {
     const handleThreadMessage = ({ message }) => {
       if (!message) return;
       if (message.threadId === activeThreadId) {
+        liveMessageIdsRef.current.add(message.id);
         setMessages((prev) =>
           prev.some((m) => m.id === message.id) ? prev : [...prev, message]
         );
@@ -757,7 +770,10 @@ export function MessagesPage() {
           });
         } else {
           const res = await chatApi.sendThreadMessage(activeThreadId, payload);
-          if (res?.message) setMessages((prev) => [...prev, res.message]);
+          if (res?.message) {
+            liveMessageIdsRef.current.add(res.message.id);
+            setMessages((prev) => [...prev, res.message]);
+          }
         }
       } else if (activeChannelId) {
         if (socket && connected) {
@@ -770,11 +786,15 @@ export function MessagesPage() {
           });
         } else {
           const res = await chatApi.sendChannelMessage(activeChannelId, payload);
-          if (res?.message) setMessages((prev) => [...prev, res.message]);
+          if (res?.message) {
+            liveMessageIdsRef.current.add(res.message.id);
+            setMessages((prev) => [...prev, res.message]);
+          }
         }
       } else if (activeConversationId) {
         const res = await chatApi.sendConversationRichMessage(activeConversationId, payload);
         if (res?.message) {
+          liveMessageIdsRef.current.add(res.message.id);
           setMessages((prev) =>
             prev.some((m) => m.id === res.message.id) ? prev : [...prev, res.message]
           );
@@ -1058,7 +1078,7 @@ export function MessagesPage() {
         {messagesLoading ? (
           <div className="space-y-3 p-3">
             {[1, 2, 3].map((idx) => (
-              <div key={idx} className="h-14 rounded-2xl bg-[#121215] animate-pulse" />
+              <div key={idx} className="h-14 rounded-2xl skeleton-shimmer" />
             ))}
           </div>
         ) : messages.length === 0 ? (
@@ -1084,6 +1104,7 @@ export function MessagesPage() {
                   activeConversation?.peer
               )}
               isHighlighted={highlightedMsgId === msg.id}
+              isLiveNew={liveMessageIdsRef.current.has(msg.id)}
               onOpenActions={(targetMsg, startEditFn) =>
                 setActionsState({ message: targetMsg, onStartEdit: startEditFn })
               }
@@ -1378,6 +1399,7 @@ export function MessagesPage() {
         conversationId={activeConversationId || null}
         onCreated={(msg) => {
           if (msg) {
+            liveMessageIdsRef.current.add(msg.id);
             setMessages((prev) =>
               prev.some((m) => m.id === msg.id) ? prev : [...prev, msg]
             );
@@ -1516,7 +1538,7 @@ export function MessagesPage() {
       onTouchEnd={handleTouchEnd}
     >
       {/* Room Header */}
-      <header className="shrink-0 pt-[env(safe-area-inset-top)] bg-[#09090B]/90 backdrop-blur-xl border-b border-white/[0.08]">
+      <header className="shrink-0 pt-[env(safe-area-inset-top)] surface-frosted border-x-0 border-t-0">
         <div className="h-14 px-3 flex items-center justify-between gap-2 max-w-2xl mx-auto">
           <div className="flex items-center gap-2 min-w-0">
             <button
@@ -1770,73 +1792,115 @@ export function MessagesPage() {
         </div>
       )}
 
-      {toastMsg && (
-        <div
-          role="status"
-          aria-live="polite"
-          className="fixed top-[calc(4.25rem+env(safe-area-inset-top))] right-4 z-50 rounded-full bg-[#18181B] border border-[#6366F1]/40 px-3.5 py-1.5 text-xs font-medium text-[#FAFAFA] shadow-xl"
-        >
-          {toastMsg}
-        </div>
-      )}
+      <AnimatePresence>
+        {toastMsg && (
+          <m.div
+            key="room-toast"
+            role="status"
+            aria-live="polite"
+            variants={TOAST_DROP_TRANSITION}
+            initial="initial"
+            animate="animate"
+            exit="exit"
+            className="fixed top-[calc(4.25rem+env(safe-area-inset-top))] right-4 z-50 rounded-full surface-frosted border-[#6366F1]/40 px-3.5 py-1.5 text-xs font-medium text-[#FAFAFA] shadow-xl pointer-events-none"
+          >
+            {toastMsg}
+          </m.div>
+        )}
+      </AnimatePresence>
 
-      {isVoiceOrStage ? (
-        <VoiceStageView
-          channel={activeChannel}
-          serverDetail={serverDetail}
-          currentUserId={user?.id}
-          participants={voiceParticipantsByChannel[activeChannelId] || []}
-          isConnectedToThisRoom={connectedVoiceChannelId === activeChannelId}
-          unreadLiveChatCount={unreadVoiceChat[activeChannelId] || 0}
-          onJoin={() => handleJoinVoice(activeChannelId)}
-          onLeave={() => handleLeaveVoice(activeChannelId)}
-          onToggleMute={(m) => socket?.emit('voice:mute', { channelId: activeChannelId, muted: m })}
-          onToggleDeafen={(d) => socket?.emit('voice:mute', { channelId: activeChannelId, deafened: d })}
-          onToggleHand={(r) => socket?.emit('raise_hand', { channelId: activeChannelId, raised: r })}
-          onPromoteSpeaker={(uid, spk) =>
-            socket?.emit('voice:promote_speaker', {
-              channelId: activeChannelId,
-              targetUserId: uid,
-              isSpeaker: spk,
-            })
-          }
-          renderLiveChat={() => {
-            if (unreadVoiceChat[activeChannelId]) {
-              setUnreadVoiceChat((prev) => ({ ...prev, [activeChannelId]: 0 }));
+      <m.div
+        key={activeThreadId || activeChannelId || activeConversationId || 'room'}
+        initial={{ opacity: 0, y: 8 }}
+        animate={{ opacity: 1, y: 0 }}
+        transition={TRANSITION_VIEW}
+        className="flex-1 min-h-0 flex flex-col"
+      >
+        {isVoiceOrStage ? (
+          <VoiceStageView
+            channel={activeChannel}
+            serverDetail={serverDetail}
+            currentUserId={user?.id}
+            participants={voiceParticipantsByChannel[activeChannelId] || []}
+            isConnectedToThisRoom={connectedVoiceChannelId === activeChannelId}
+            unreadLiveChatCount={unreadVoiceChat[activeChannelId] || 0}
+            onJoin={() => handleJoinVoice(activeChannelId)}
+            onLeave={() => handleLeaveVoice(activeChannelId)}
+            onToggleMute={(mVal) => socket?.emit('voice:mute', { channelId: activeChannelId, muted: mVal })}
+            onToggleDeafen={(dVal) => socket?.emit('voice:mute', { channelId: activeChannelId, deafened: dVal })}
+            onToggleHand={(rVal) => socket?.emit('raise_hand', { channelId: activeChannelId, raised: rVal })}
+            onPromoteSpeaker={(uid, spk) =>
+              socket?.emit('voice:promote_speaker', {
+                channelId: activeChannelId,
+                targetUserId: uid,
+                isSpeaker: spk,
+              })
             }
-            return renderMessageStreamAndComposer();
-          }}
-        />
-      ) : isForum ? (
-        <ForumChannelView
-          channel={activeChannel}
-          serverDetail={serverDetail}
-          onSelectThread={selectThread}
-        />
-      ) : (
-        renderMessageStreamAndComposer()
-      )}
+            renderLiveChat={() => {
+              if (unreadVoiceChat[activeChannelId]) {
+                setUnreadVoiceChat((prev) => ({ ...prev, [activeChannelId]: 0 }));
+              }
+              return renderMessageStreamAndComposer();
+            }}
+          />
+        ) : isForum ? (
+          <ForumChannelView
+            channel={activeChannel}
+            serverDetail={serverDetail}
+            onSelectThread={selectThread}
+          />
+        ) : (
+          renderMessageStreamAndComposer()
+        )}
+      </m.div>
 
       {/* Slide-Over Swipeable Server & Channel Drawer */}
-      {drawerOpen && (
-        <div className="fixed inset-0 z-50 flex">
-          <div
-            className="w-[88%] max-w-sm h-full bg-[#09090B] border-r border-white/[0.1] shadow-2xl pt-[env(safe-area-inset-top)] pb-[env(safe-area-inset-bottom)]"
-            role="dialog"
-            aria-label="Servers and Channels"
-          >
-            <ServerChannelDrawer {...drawerProps} showCloseButton />
-          </div>
-          <button
-            type="button"
-            aria-label="Close drawer"
-            onClick={() => setDrawerOpen(false)}
-            className="flex-1 bg-black/60 backdrop-blur-xs cursor-pointer"
+      <AnimatePresence>
+        {drawerOpen && (
+          <SlideOverDrawerLayer
+            key="server-channel-drawer"
+            drawerProps={drawerProps}
+            onClose={() => setDrawerOpen(false)}
           />
-        </div>
-      )}
+        )}
+      </AnimatePresence>
 
       {sharedModals}
+    </div>
+  );
+}
+
+function SlideOverDrawerLayer({ drawerProps, onClose }) {
+  const isPresent = useIsPresent();
+  useOverlayBackDismiss(true, onClose);
+
+  return (
+    <div
+      className={`fixed inset-0 z-50 flex ${
+        isPresent ? 'pointer-events-auto' : 'pointer-events-none'
+      }`}
+    >
+      <m.div
+        role="dialog"
+        aria-modal="true"
+        aria-label="Servers and Channels"
+        variants={DRAWER_TRANSITION}
+        initial="initial"
+        animate="animate"
+        exit="exit"
+        className="relative z-10 w-[88%] max-w-sm h-full bg-[#09090B] border-r border-white/[0.1] shadow-2xl pt-[env(safe-area-inset-top)] pb-[env(safe-area-inset-bottom)]"
+      >
+        <ServerChannelDrawer {...drawerProps} showCloseButton />
+      </m.div>
+      <m.button
+        type="button"
+        aria-label="Close drawer"
+        onClick={onClose}
+        initial={{ opacity: 0 }}
+        animate={{ opacity: 1, transition: TRANSITION_BACKDROP }}
+        exit={{ opacity: 0, transition: TRANSITION_BACKDROP }}
+        className="flex-1 bg-black/62 backdrop-blur-xs cursor-pointer"
+      />
     </div>
   );
 }

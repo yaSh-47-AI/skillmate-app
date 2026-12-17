@@ -173,8 +173,10 @@ export function HomePage() {
           className="h-2.5 w-full rounded-full bg-[#09090B] border border-white/[0.08] overflow-hidden"
         >
           <div
-            className="h-full rounded-full bg-gradient-to-r from-[#6366F1] via-[#7C3AED] to-[#8B5CF6] transition-all duration-300"
-            style={{ width: `${loading ? 0 : pulse.score}%` }}
+            className="h-full w-full origin-left rounded-full bg-[#6366F1] transition-transform duration-300 ease-out"
+            style={{
+              transform: `scaleX(${Math.max(0, Math.min(1, (loading ? 0 : Number(pulse.score || 0)) / 100))})`,
+            }}
           />
         </div>
 
@@ -306,10 +308,10 @@ export function HomePage() {
             <div className="divide-y divide-white/[0.08]">
               {[1, 2, 3].map((row) => (
                 <div key={row} className="flex items-center gap-3 px-4 py-3.5">
-                  <div className="h-9 w-9 rounded-full bg-white/[0.06] animate-pulse shrink-0" />
+                  <div className="h-9 w-9 rounded-full skeleton-shimmer shrink-0" />
                   <div className="flex-1 space-y-2 min-w-0">
-                    <div className="h-3.5 w-1/3 rounded bg-white/[0.06] animate-pulse" />
-                    <div className="h-3 w-2/3 rounded bg-white/[0.04] animate-pulse" />
+                    <div className="h-3.5 w-1/3 rounded skeleton-shimmer" />
+                    <div className="h-3 w-2/3 rounded skeleton-shimmer" />
                   </div>
                 </div>
               ))}

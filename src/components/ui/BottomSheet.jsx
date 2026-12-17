@@ -1,81 +1,55 @@
-import { useEffect, useId, useRef } from 'react';
+import { useId } from 'react';
+import { createPortal } from 'react-dom';
+import { AnimatePresence, m, useIsPresent } from 'framer-motion';
 import { X } from 'lucide-react';
+import {
+  PRESS_TAP_ICON,
+  SHEET_TRANSITION,
+  TRANSITION_BACKDROP,
+} from '../../lib/motion.js';
+import {
+  useBodyScrollLock,
+  useOverlayBackDismiss,
+} from '../../lib/overlayStack.js';
 
-export function BottomSheet({ open, onClose, title, subtitle, children }) {
-  const dialogRef = useRef(null);
+function BottomSheetLayer({ open, onClose, title, subtitle, children }) {
   const titleId = useId();
-  const pressedOutsideRef = useRef(false);
+  const isPresent = useIsPresent();
+  const interactive = isPresent && open;
 
-  useEffect(() => {
-    const dialog = dialogRef.current;
-    if (!dialog) return;
-
-    if (open && !dialog.open) {
-      dialog.showModal();
-    } else if (!open && dialog.open) {
-      dialog.close();
-    }
-  }, [open]);
-
-  useEffect(() => {
-    const dialog = dialogRef.current;
-    if (!dialog) return;
-
-    const handleClose = () => {
-      dialog.returnValue = '';
-      onClose?.();
-    };
-
-    dialog.addEventListener('close', handleClose);
-    return () => dialog.removeEventListener('close', handleClose);
-  }, [onClose]);
-
-  useEffect(() => {
-    const dialog = dialogRef.current;
-    if (!dialog || 'closedBy' in HTMLDialogElement.prototype) return;
-
-    const isOutside = (event) => {
-      const rect = dialog.getBoundingClientRect();
-      return (
-        event.clientX < rect.left ||
-        event.clientX > rect.right ||
-        event.clientY < rect.top ||
-        event.clientY > rect.bottom
-      );
-    };
-
-    const onPointerDown = (event) => {
-      pressedOutsideRef.current = isOutside(event);
-    };
-
-    const onPointerUp = (event) => {
-      if (pressedOutsideRef.current && isOutside(event)) {
-        dialog.close();
-      }
-      pressedOutsideRef.current = false;
-    };
-
-    dialog.addEventListener('pointerdown', onPointerDown);
-    dialog.addEventListener('pointerup', onPointerUp);
-    return () => {
-      dialog.removeEventListener('pointerdown', onPointerDown);
-      dialog.removeEventListener('pointerup', onPointerUp);
-    };
-  }, []);
+  useOverlayBackDismiss(open, onClose);
+  useBodyScrollLock(open);
 
   return (
-    <dialog
-      ref={dialogRef}
-      closedby="any"
-      aria-labelledby={titleId}
-      className="studio-sheet"
+    <div
+      className={`fixed inset-0 z-[60] flex items-end justify-center ${
+        interactive ? 'pointer-events-auto' : 'pointer-events-none'
+      }`}
     >
-      <div className="w-full rounded-t-[20px] bg-[#121215]/95 backdrop-blur-xl border border-white/[0.08] border-t-white/[0.12] px-5 pt-3 pb-[calc(1.25rem+env(safe-area-inset-bottom))]">
+      <m.div
+        aria-hidden="true"
+        onClick={() => onClose?.()}
+        initial={{ opacity: 0 }}
+        animate={{ opacity: 1, transition: TRANSITION_BACKDROP }}
+        exit={{ opacity: 0, transition: TRANSITION_BACKDROP }}
+        className="absolute inset-0 bg-black/72 backdrop-blur-[10px]"
+      />
+
+      <m.div
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby={titleId}
+        variants={SHEET_TRANSITION}
+        initial="initial"
+        animate="animate"
+        exit="exit"
+        className="relative z-10 w-full max-w-2xl max-h-[88dvh] flex flex-col rounded-t-[22px] surface-frosted border-b-0 px-5 pt-3 pb-[calc(1.25rem+env(safe-area-inset-bottom))] shadow-2xl overscroll-contain"
+      >
         <div
-          className="mx-auto mb-3 h-1 w-9 rounded-full bg-white/15"
+          className="mx-auto mb-3 h-1 w-9 rounded-full bg-white/18 shrink-0"
           aria-hidden="true"
         />
-        <div className="flex items-start justify-between gap-3 mb-4">
+        <div className="flex items-start justify-between gap-3 mb-4 shrink-0">
           <div className="min-w-0">
             <h2
               id={titleId}
@@ -87,17 +61,41 @@ export function BottomSheet({ open, onClose, title, subtitle, children }) {
               <p className="text-xs text-[#A1A1AA] mt-0.5">{subtitle}</p>
             )}
           </div>
-          <button
+          <m.button
             type="button"
-            onClick={() => dialogRef.current?.close()}
+            whileTap={PRESS_TAP_ICON}
+            onClick={() => onClose?.()}
             aria-label="Close sheet"
-            className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-[#18181B] border border-white/[0.08] text-[#A1A1AA] hover:text-[#FAFAFA] hover:border-white/[0.16] active:scale-95 transition duration-150 cursor-pointer"
+            className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-[#18181B] border border-white/[0.08] text-[#A1A1AA] hover:text-[#FAFAFA] hover:border-white/[0.16] transition-colors duration-150 cursor-pointer"
           >
             <X className="h-4 w-4" aria-hidden="true" />
-          </button>
+          </m.button>
         </div>
-        <div className="overflow-y-auto max-h-[68dvh]">{children}</div>
-      </div>
-    </dialog>
+        <div className="overflow-y-auto overscroll-contain max-h-[68dvh]">
+          {children}
+        </div>
+      </m.div>
+    </div>
+  );
+}
+
+export function BottomSheet({ open, onClose, title, subtitle, children }) {
+  if (typeof document === 'undefined') return null;
+
+  return createPortal(
+    <AnimatePresence>
+      {open && (
+        <BottomSheetLayer
+          key="bottom-sheet"
+          open={open}
+          onClose={onClose}
+          title={title}
+          subtitle={subtitle}
+        >
+          {children}
+        </BottomSheetLayer>
+      )}
+    </AnimatePresence>,
+    document.body
   );
 }

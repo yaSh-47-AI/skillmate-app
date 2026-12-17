@@ -1,10 +1,10 @@
+import { AnimatePresence, m, useIsPresent } from 'framer-motion';
 import { AlertCircle, AlertTriangle, Phone, X } from 'lucide-react';
 import { useCall } from '../../context/CallContext.jsx';
+import { PRESS_TAP_ICON, TOAST_DROP_TRANSITION } from '../../lib/motion.js';
 
-export function CallToast() {
-  const { callToast, dismissCallToast } = useCall();
-  if (!callToast) return null;
-
+function CallToastLayer({ callToast, onDismiss }) {
+  const isPresent = useIsPresent();
   const isError = callToast.type === 'error';
   const isWarning = callToast.type === 'warning';
 
@@ -21,10 +21,16 @@ export function CallToast() {
     : 'bg-[#6366F1]/20 text-[#818CF8]';
 
   return (
-    <div
+    <m.div
       role="status"
       aria-live="assertive"
-      className={`fixed top-[calc(0.75rem+env(safe-area-inset-top))] inset-x-3 mx-auto max-w-md z-[85] rounded-2xl bg-[#18181B]/95 backdrop-blur-xl border ${borderClass} p-3 shadow-2xl flex items-center gap-3`}
+      variants={TOAST_DROP_TRANSITION}
+      initial="initial"
+      animate="animate"
+      exit="exit"
+      className={`fixed top-[calc(0.75rem+env(safe-area-inset-top))] inset-x-3 mx-auto max-w-md z-[85] rounded-2xl surface-frosted ${borderClass} p-3 shadow-2xl flex items-center gap-3 ${
+        isPresent ? 'pointer-events-auto' : 'pointer-events-none'
+      }`}
     >
       <div className={`h-8 w-8 rounded-xl ${iconBgClass} flex items-center justify-center shrink-0`}>
         {isError ? (
@@ -38,14 +44,31 @@ export function CallToast() {
       <p className="text-xs font-medium text-[#FAFAFA] flex-1 leading-snug">
         {callToast.message}
       </p>
-      <button
+      <m.button
         type="button"
-        onClick={dismissCallToast}
+        whileTap={PRESS_TAP_ICON}
+        onClick={onDismiss}
         aria-label="Dismiss call notification"
         className="h-7 w-7 rounded-full text-[#71717A] hover:text-[#FAFAFA] flex items-center justify-center cursor-pointer"
       >
         <X className="h-4 w-4" aria-hidden="true" />
-      </button>
-    </div>
+      </m.button>
+    </m.div>
+  );
+}
+
+export function CallToast() {
+  const { callToast, dismissCallToast } = useCall();
+
+  return (
+    <AnimatePresence>
+      {callToast && (
+        <CallToastLayer
+          key={callToast.id}
+          callToast={callToast}
+          onDismiss={dismissCallToast}
+        />
+      )}
+    </AnimatePresence>
   );
 }

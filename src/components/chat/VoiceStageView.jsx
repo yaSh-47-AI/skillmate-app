@@ -1,4 +1,11 @@
 import { useState } from 'react';
+import { AnimatePresence, m, useIsPresent } from 'framer-motion';
+import {
+  PRESS_TAP_ICON,
+  SHEET_TRANSITION,
+  TRANSITION_BACKDROP,
+} from '../../lib/motion.js';
+import { useOverlayBackDismiss } from '../../lib/overlayStack.js';
 import {
   Hand,
   Headphones,
@@ -227,7 +234,7 @@ export function VoiceStageView({
       </div>
 
       {/* Bottom Voice / Stage Control Dock */}
-      <div className="shrink-0 bg-[#121215]/95 backdrop-blur-xl border-t border-white/[0.08] px-4 py-3 pb-[calc(0.75rem+env(safe-area-inset-bottom))]">
+      <div className="shrink-0 surface-frosted border-x-0 border-b-0 px-4 py-3 pb-[calc(0.75rem+env(safe-area-inset-bottom))]">
         {!isConnectedToThisRoom ? (
           <div className="flex items-center gap-2.5">
             <Button variant="primary" size="lg" onClick={onJoin} className="flex-1">
@@ -244,11 +251,12 @@ export function VoiceStageView({
           </div>
         ) : (
           <div className="flex items-center justify-around gap-2">
-            <button
+            <m.button
               type="button"
+              whileTap={PRESS_TAP_ICON}
               onClick={() => onToggleMute(!selfParticipant?.muted)}
               aria-label={selfParticipant?.muted ? 'Unmute microphone' : 'Mute microphone'}
-              className={`h-12 w-12 rounded-full flex items-center justify-center active:scale-95 transition cursor-pointer ${
+              className={`h-12 w-12 rounded-full flex items-center justify-center transition-colors cursor-pointer ${
                 selfParticipant?.muted
                   ? 'bg-[#F87171]/20 border border-[#F87171]/40 text-[#F87171]'
                   : 'bg-[#18181B] border border-white/[0.12] text-[#FAFAFA]'
@@ -259,13 +267,14 @@ export function VoiceStageView({
               ) : (
                 <Mic className="h-5 w-5" aria-hidden="true" />
               )}
-            </button>
+            </m.button>
 
-            <button
+            <m.button
               type="button"
+              whileTap={PRESS_TAP_ICON}
               onClick={() => onToggleDeafen(!selfParticipant?.deafened)}
               aria-label={selfParticipant?.deafened ? 'Undeafen' : 'Deafen'}
-              className={`h-12 w-12 rounded-full flex items-center justify-center active:scale-95 transition cursor-pointer ${
+              className={`h-12 w-12 rounded-full flex items-center justify-center transition-colors cursor-pointer ${
                 selfParticipant?.deafened
                   ? 'bg-[#F87171]/20 border border-[#F87171]/40 text-[#F87171]'
                   : 'bg-[#18181B] border border-white/[0.12] text-[#FAFAFA]'
@@ -276,14 +285,15 @@ export function VoiceStageView({
               ) : (
                 <Headphones className="h-5 w-5" aria-hidden="true" />
               )}
-            </button>
+            </m.button>
 
             {isStage && !selfParticipant?.isSpeaker && (
-              <button
+              <m.button
                 type="button"
+                whileTap={PRESS_TAP_ICON}
                 onClick={() => onToggleHand(!selfParticipant?.handRaised)}
                 aria-label={selfParticipant?.handRaised ? 'Lower hand' : 'Raise hand to speak'}
-                className={`h-12 px-4 rounded-full flex items-center gap-1.5 text-xs font-semibold active:scale-95 transition cursor-pointer ${
+                className={`h-12 px-4 rounded-full flex items-center gap-1.5 text-xs font-semibold transition-colors cursor-pointer ${
                   selfParticipant?.handRaised
                     ? 'bg-[#F59E0B] text-[#09090B]'
                     : 'bg-[#18181B] border border-white/[0.12] text-[#FAFAFA]'
@@ -291,65 +301,104 @@ export function VoiceStageView({
               >
                 <Hand className="h-4 w-4" aria-hidden="true" />
                 <span>{selfParticipant?.handRaised ? 'Hand up' : 'Raise'}</span>
-              </button>
+              </m.button>
             )}
 
-            <button
+            <m.button
               type="button"
+              whileTap={PRESS_TAP_ICON}
               onClick={() => setLiveChatOpen(true)}
               aria-label="Open live text chat"
-              className="relative h-12 w-12 rounded-full bg-[#18181B] border border-white/[0.12] text-[#818CF8] flex items-center justify-center active:scale-95 transition cursor-pointer"
+              className="relative h-12 w-12 rounded-full bg-[#18181B] border border-white/[0.12] text-[#818CF8] flex items-center justify-center cursor-pointer"
             >
               <MessageSquare className="h-5 w-5" aria-hidden="true" />
               {unreadLiveChatCount > 0 && (
                 <span className="absolute -top-0.5 -right-0.5 h-3 w-3 rounded-full bg-[#10B981] ring-2 ring-[#121215]" />
               )}
-            </button>
+            </m.button>
 
-            <button
+            <m.button
               type="button"
+              whileTap={PRESS_TAP_ICON}
               onClick={onLeave}
               aria-label="Disconnect from voice"
-              className="h-12 w-12 rounded-full bg-[#EF4444] text-white flex items-center justify-center active:scale-95 transition cursor-pointer"
+              className="h-12 w-12 rounded-full bg-[#EF4444] text-white flex items-center justify-center cursor-pointer"
             >
               <PhoneOff className="h-5 w-5" aria-hidden="true" />
-            </button>
+            </m.button>
           </div>
         )}
       </div>
 
       {/* Integrated Live Text Chat Slide-Over Panel */}
-      {liveChatOpen && (
-        <div
-          className="fixed inset-0 z-50 flex flex-col bg-[#09090B] pt-[env(safe-area-inset-top)]"
-          role="dialog"
-          aria-label="Live Voice Text Chat"
-        >
-          <div className="h-14 shrink-0 px-4 bg-[#121215] border-b border-white/[0.08] flex items-center justify-between gap-3">
-            <div className="min-w-0">
-              <h2 className="text-sm font-semibold text-[#FAFAFA] truncate">
-                Live Chat · #{channel?.name}
-              </h2>
-              <p className="text-[11px] text-[#10B981]">
-                {isConnectedToThisRoom
-                  ? 'Voice session stays active while chatting'
-                  : 'Channel text chat'}
-              </p>
-            </div>
-            <button
-              type="button"
-              onClick={() => setLiveChatOpen(false)}
-              aria-label="Close live chat"
-              className="h-9 w-9 rounded-full bg-[#18181B] border border-white/[0.08] text-[#FAFAFA] flex items-center justify-center active:scale-95 cursor-pointer"
-            >
-              <X className="h-4 w-4" aria-hidden="true" />
-            </button>
-          </div>
-          <div className="flex-1 min-h-0 flex flex-col">
+      <AnimatePresence>
+        {liveChatOpen && (
+          <LiveChatSlideOver
+            key="voice-live-chat"
+            channelName={channel?.name}
+            isConnected={isConnectedToThisRoom}
+            onClose={() => setLiveChatOpen(false)}
+          >
             {renderLiveChat?.()}
+          </LiveChatSlideOver>
+        )}
+      </AnimatePresence>
+    </div>
+  );
+}
+
+function LiveChatSlideOver({ channelName, isConnected, onClose, children }) {
+  const isPresent = useIsPresent();
+  useOverlayBackDismiss(true, onClose);
+
+  return (
+    <div
+      className={`fixed inset-0 z-50 flex flex-col ${
+        isPresent ? 'pointer-events-auto' : 'pointer-events-none'
+      }`}
+    >
+      <m.div
+        aria-hidden="true"
+        initial={{ opacity: 0 }}
+        animate={{ opacity: 1, transition: TRANSITION_BACKDROP }}
+        exit={{ opacity: 0, transition: TRANSITION_BACKDROP }}
+        className="absolute inset-0 bg-black/60 backdrop-blur-xs"
+        onClick={onClose}
+      />
+
+      <m.div
+        role="dialog"
+        aria-modal="true"
+        aria-label="Live Voice Text Chat"
+        variants={SHEET_TRANSITION}
+        initial="initial"
+        animate="animate"
+        exit="exit"
+        className="relative z-10 flex-1 flex flex-col bg-[#09090B] pt-[env(safe-area-inset-top)]"
+      >
+        <div className="h-14 shrink-0 px-4 surface-frosted border-x-0 border-t-0 flex items-center justify-between gap-3">
+          <div className="min-w-0">
+            <h2 className="text-sm font-semibold text-[#FAFAFA] truncate">
+              Live Chat · #{channelName}
+            </h2>
+            <p className="text-[11px] text-[#10B981]">
+              {isConnected
+                ? 'Voice session stays active while chatting'
+                : 'Channel text chat'}
+            </p>
           </div>
+          <m.button
+            type="button"
+            whileTap={PRESS_TAP_ICON}
+            onClick={onClose}
+            aria-label="Close live chat"
+            className="h-9 w-9 rounded-full bg-[#18181B] border border-white/[0.08] text-[#FAFAFA] flex items-center justify-center cursor-pointer"
+          >
+            <X className="h-4 w-4" aria-hidden="true" />
+          </m.button>
         </div>
-      )}
+        <div className="flex-1 min-h-0 flex flex-col">{children}</div>
+      </m.div>
     </div>
   );
 }

@@ -1,4 +1,6 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useId, useState } from 'react';
+import { m } from 'framer-motion';
+import { PRESS_TAP, SPRING_PILL } from '../../lib/motion.js';
 import {
   AlertCircle,
   Check,
@@ -35,6 +37,7 @@ export function ServerSettingsSheet({
   onStickersChanged,
 }) {
   const [tab, setTab] = useState('automod'); // 'overview' | 'automod' | 'roles' | 'stickers'
+  const tabLayoutId = useId();
   const [error, setError] = useState('');
   const [notice, setNotice] = useState('');
 
@@ -307,20 +310,32 @@ export function ServerSettingsSheet({
             ...(canManageChannels ? [{ id: 'overview', label: 'Overview' }] : []),
             ...(canManageChannels ? [{ id: 'roles', label: 'Roles & Members' }] : []),
             ...(canManageChannels ? [{ id: 'stickers', label: 'Stickers' }] : []),
-          ].map((item) => (
-            <button
-              key={item.id}
-              type="button"
-              onClick={() => setTab(item.id)}
-              className={`shrink-0 rounded-full px-3.5 py-1.5 text-xs font-semibold cursor-pointer ${
-                tab === item.id
-                  ? 'bg-[#6366F1] text-white'
-                  : 'bg-[#09090B] border border-white/[0.08] text-[#A1A1AA]'
-              }`}
-            >
-              {item.label}
-            </button>
-          ))}
+          ].map((item) => {
+            const selected = tab === item.id;
+            return (
+              <m.button
+                key={item.id}
+                type="button"
+                whileTap={PRESS_TAP}
+                onClick={() => setTab(item.id)}
+                className={`relative shrink-0 rounded-full px-3.5 py-1.5 text-xs font-semibold transition-colors cursor-pointer ${
+                  selected
+                    ? 'text-white'
+                    : 'bg-[#09090B] border border-white/[0.08] text-[#A1A1AA] hover:text-[#FAFAFA]'
+                }`}
+              >
+                {selected && (
+                  <m.span
+                    layoutId={`${tabLayoutId}-settings`}
+                    transition={SPRING_PILL}
+                    aria-hidden="true"
+                    className="absolute inset-0 rounded-full bg-[#6366F1]"
+                  />
+                )}
+                <span className="relative z-10">{item.label}</span>
+              </m.button>
+            );
+          })}
         </div>
 
         {notice && (

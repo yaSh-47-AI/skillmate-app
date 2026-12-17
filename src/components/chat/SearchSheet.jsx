@@ -1,5 +1,7 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useId, useMemo, useState } from 'react';
+import { m } from 'framer-motion';
 import { ExternalLink, FileText, Hash, Search, User, X } from 'lucide-react';
+import { PRESS_TAP, SPRING_PILL } from '../../lib/motion.js';
 import { chatApi } from '../../api/chat.js';
 import { formatRelativeTime } from '../../utils/formatters.js';
 import { Avatar } from '../ui/Avatar.jsx';
@@ -17,6 +19,7 @@ export function SearchSheet({
   serverChannels = [],
   onJumpToMessage,
 }) {
+  const [activeScope, setActiveScope] = useState(scope);
   const [queryText, setQueryText] = useState('');
   const [hasFile, setHasFile] = useState(false);
   const [senderId, setSenderId] = useState('');
@@ -24,6 +27,20 @@ export function SearchSheet({
   const [results, setResults] = useState([]);
   const [loading, setLoading] = useState(false);
   const [searched, setSearched] = useState(false);
+  const scopeLayoutId = useId();
+
+  useEffect(() => {
+    if (open) setActiveScope(scope);
+  }, [open, scope]);
+
+  const availableScopes = useMemo(() => {
+    if (conversationId && !serverId && !channelId) return [];
+    const list = [];
+    if (threadId) list.push({ id: 'thread', label: 'This Thread' });
+    if (channelId) list.push({ id: 'channel', label: 'This Channel' });
+    if (serverId) list.push({ id: 'server', label: 'Entire Server' });
+    return list;
+  }, [threadId, channelId, serverId, conversationId]);
 
   const runSearch = useCallback(async () => {
     if (!open) return;
@@ -54,7 +71,7 @@ export function SearchSheet({
     }
 
     const inMatch = cleanQ.match(/(?:^|\s)in:([^\s]+)/i);
-    if (inMatch && scope === 'server') {
+    if (inMatch && activeScope === 'server') {
       const chName = inMatch[1].replace(/^#/, '').toLowerCase();
       const foundCh = serverChannels.find((c) => c.name?.toLowerCase() === chName);
       if (foundCh) resolvedChannel = foundCh.id;
@@ -66,15 +83,15 @@ export function SearchSheet({
         q: cleanQ,
         senderId: resolvedSender || undefined,
         hasFile: resolvedHasFile,
-        channelId: scope === 'server' ? resolvedChannel || undefined : undefined,
+        channelId: activeScope === 'server' ? resolvedChannel || undefined : undefined,
         limit: 40,
       };
       const res =
-        scope === 'server' && serverId
+        activeScope === 'server' && serverId
           ? await chatApi.searchServer(serverId, params)
-          : scope === 'thread' && threadId
+          : activeScope === 'thread' && threadId
           ? await chatApi.searchThread(threadId, params)
-          : scope === 'conversation' && conversationId
+          : activeScope === 'conversation' && conversationId
           ? await chatApi.searchConversation(conversationId, params)
           : channelId
           ? await chatApi.searchChannel(channelId, params)
@@ -92,7 +109,7 @@ export function SearchSheet({
     senderId,
     hasFile,
     filterChannelId,
-    scope,
+    activeScope,
     serverId,
     channelId,
     threadId,
@@ -108,11 +125,11 @@ export function SearchSheet({
   }, [open, runSearch]);
 
   const scopeTitle =
-    scope === 'server'
+    activeScope === 'server'
       ? 'Search Entire Server'
-      : scope === 'thread'
+      : activeScope === 'thread'
       ? 'Search Thread'
-      : scope === 'conversation'
+      : activeScope === 'conversation'
       ? 'Search Chat'
       : 'Search Channel';
 
@@ -124,6 +141,40 @@ export function SearchSheet({
       subtitle="Supports from:username, has:file, and in:channel filters"
     >
       <div className="space-y-3">
+        {availableScopes.length > 1 && (
+          <div
+            role="tablist"
+            aria-label="Search scope"
+            className="inline-flex items-center rounded-full bg-[#09090B] border border-white/[0.08] p-1"
+          >
+            {availableScopes.map((item) => {
+              const selected = activeScope === item.id;
+              return (
+                <m.button
+                  key={item.id}
+                  type="button"
+                  role="tab"
+                  aria-selected={selected}
+                  whileTap={PRESS_TAP}
+                  onClick={() => setActiveScope(item.id)}
+                  className={`relative px-3 py-1 rounded-full text-[11px] font-semibold transition-colors cursor-pointer ${
+                    selected ? 'text-white' : 'text-[#A1A1AA] hover:text-[#FAFAFA]'
+                  }`}
+                >
+                  {selected && (
+                    <m.span
+                      layoutId={`${scopeLayoutId}-scope`}
+                      transition={SPRING_PILL}
+                      aria-hidden="true"
+                      className="absolute inset-0 rounded-full bg-[#6366F1]"
+                    />
+                  )}
+                  <span className="relative z-10">{item.label}</span>
+                </m.button>
+              );
+            })}
+          </div>
+        )}
         <div className="flex items-center gap-2 rounded-full bg-[#09090B] border border-white/[0.08] focus-within:border-[#6366F1]/70 px-3.5 min-h-[44px]">
           <Search className="h-4 w-4 text-[#818CF8] shrink-0" aria-hidden="true" />
           <input
@@ -185,7 +236,7 @@ export function SearchSheet({
             </div>
           )}
 
-          {scope === 'server' && serverChannels.length > 0 && (
+          {activeScope === 'server' && serverChannels.length > 0 && (
             <div className="inline-flex items-center gap-1 rounded-full bg-[#09090B] border border-white/[0.08] px-2.5 py-1 text-[11px] text-[#A1A1AA]">
               <Hash className="h-3 w-3 text-[#818CF8]" aria-hidden="true" />
               <span>in:</span>

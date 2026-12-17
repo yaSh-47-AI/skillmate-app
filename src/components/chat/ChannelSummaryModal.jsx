@@ -45,9 +45,16 @@ export function ChannelSummaryModal({ open, onClose, channel }) {
       subtitle="Smart recap of recent activity, topics, and decisions"
     >
       {loading ? (
-        <div className="py-8 flex flex-col items-center gap-2.5">
-          <Sparkles className="h-6 w-6 text-[#818CF8] animate-pulse" aria-hidden="true" />
-          <p className="text-xs text-[#A1A1AA]">Summarizing recent messages…</p>
+        <div className="py-5 space-y-3">
+          <div className="flex items-center gap-2 text-xs font-medium text-[#818CF8]">
+            <Sparkles className="h-4 w-4 shrink-0" aria-hidden="true" />
+            <span>Summarizing recent messages…</span>
+          </div>
+          <div className="space-y-2">
+            <div className="h-3.5 w-3/4 rounded skeleton-shimmer" />
+            <div className="h-3.5 w-full rounded skeleton-shimmer" />
+            <div className="h-3.5 w-2/3 rounded skeleton-shimmer" />
+          </div>
         </div>
       ) : error ? (
         <div

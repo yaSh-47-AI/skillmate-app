@@ -17,6 +17,7 @@
     "@capacitor/status-bar": "^6.0.2",
     "@capgo/capacitor-social-login": "^6.0.1",
     "@capgo/capacitor-updater": "^6.8.0",
+    "framer-motion": "^15.0.3",
     "livekit-client": "^2.26.3",
     "lucide-react": "^0.487.0",
     "react": "^19.1.0",

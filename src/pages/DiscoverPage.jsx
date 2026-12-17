@@ -1,5 +1,7 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useId, useState } from 'react';
 import { Link, useNavigate, useSearchParams } from 'react-router-dom';
+import { m } from 'framer-motion';
+import { PRESS_TAP, SPRING_PILL } from '../lib/motion.js';
 import {
   BadgeCheck,
   Check,
@@ -38,6 +40,8 @@ export function DiscoverPage() {
     () => searchParams.get('skill') || ''
   );
   const [filtersOpen, setFiltersOpen] = useState(true);
+  const tabLayoutId = useId();
+  const filterLayoutId = useId();
 
   const [peers, setPeers] = useState([]);
   const [complementarySkills, setComplementarySkills] = useState([]);
@@ -141,32 +145,35 @@ export function DiscoverPage() {
             aria-label="Discover sections"
             className="inline-flex items-center rounded-full bg-[#121215] border border-white/[0.08] p-1"
           >
-            <button
-              type="button"
-              role="tab"
-              aria-selected={discoverTab === 'peers'}
-              onClick={() => setDiscoverTab('peers')}
-              className={`px-3.5 py-1 rounded-full text-xs font-semibold transition cursor-pointer ${
-                discoverTab === 'peers'
-                  ? 'bg-[#6366F1] text-white'
-                  : 'text-[#A1A1AA]'
-              }`}
-            >
-              Peers
-            </button>
-            <button
-              type="button"
-              role="tab"
-              aria-selected={discoverTab === 'communities'}
-              onClick={() => setDiscoverTab('communities')}
-              className={`px-3.5 py-1 rounded-full text-xs font-semibold transition cursor-pointer ${
-                discoverTab === 'communities'
-                  ? 'bg-[#6366F1] text-white'
-                  : 'text-[#A1A1AA]'
-              }`}
-            >
-              Communities
-            </button>
+            {[
+              { id: 'peers', label: 'Peers' },
+              { id: 'communities', label: 'Communities' },
+            ].map((item) => {
+              const selected = discoverTab === item.id;
+              return (
+                <m.button
+                  key={item.id}
+                  type="button"
+                  role="tab"
+                  aria-selected={selected}
+                  whileTap={PRESS_TAP}
+                  onClick={() => setDiscoverTab(item.id)}
+                  className={`relative px-3.5 py-1 rounded-full text-xs font-semibold transition-colors cursor-pointer ${
+                    selected ? 'text-white' : 'text-[#A1A1AA] hover:text-[#FAFAFA]'
+                  }`}
+                >
+                  {selected && (
+                    <m.span
+                      layoutId={`${tabLayoutId}-main`}
+                      transition={SPRING_PILL}
+                      aria-hidden="true"
+                      className="absolute inset-0 rounded-full bg-[#6366F1]"
+                    />
+                  )}
+                  <span className="relative z-10">{item.label}</span>
+                </m.button>
+              );
+            })}
           </div>
         </div>
         {discoverTab === 'peers' && (
@@ -241,19 +248,28 @@ export function DiscoverPage() {
             {FILTERS.map((f) => {
               const selected = activeFilter === f.id;
               return (
-                <button
+                <m.button
                   key={f.id}
                   type="button"
                   aria-pressed={selected}
+                  whileTap={PRESS_TAP}
                   onClick={() => setActiveFilter(f.id)}
-                  className={`min-h-[34px] rounded-full px-3.5 py-1 text-xs font-semibold active:scale-[0.98] transition duration-150 cursor-pointer ${
+                  className={`relative min-h-[34px] rounded-full px-3.5 py-1 text-xs font-semibold transition-colors cursor-pointer ${
                     selected
-                      ? 'bg-[#6366F1] text-white'
-                      : 'bg-[#121215] text-[#A1A1AA] border border-white/[0.08]'
+                      ? 'text-white'
+                      : 'bg-[#121215] text-[#A1A1AA] border border-white/[0.08] hover:text-[#FAFAFA]'
                   }`}
                 >
-                  {f.label}
-                </button>
+                  {selected && (
+                    <m.span
+                      layoutId={`${filterLayoutId}-filter`}
+                      transition={SPRING_PILL}
+                      aria-hidden="true"
+                      className="absolute inset-0 rounded-full bg-[#6366F1]"
+                    />
+                  )}
+                  <span className="relative z-10">{f.label}</span>
+                </m.button>
               );
             })}
           </div>
@@ -334,13 +350,13 @@ export function DiscoverPage() {
           {[1, 2, 3].map((idx) => (
             <Card key={idx} className="p-4 space-y-4">
               <div className="flex items-center gap-3">
-                <div className="h-10 w-10 rounded-full bg-white/[0.06] animate-pulse shrink-0" />
+                <div className="h-10 w-10 rounded-full skeleton-shimmer shrink-0" />
                 <div className="flex-1 space-y-2 min-w-0">
-                  <div className="h-3.5 w-1/2 rounded bg-white/[0.06] animate-pulse" />
-                  <div className="h-3 w-2/3 rounded bg-white/[0.04] animate-pulse" />
+                  <div className="h-3.5 w-1/2 rounded skeleton-shimmer" />
+                  <div className="h-3 w-2/3 rounded skeleton-shimmer" />
                 </div>
               </div>
-              <div className="h-8 rounded bg-white/[0.04] animate-pulse" />
+              <div className="h-8 rounded skeleton-shimmer" />
             </Card>
           ))}
         </div>

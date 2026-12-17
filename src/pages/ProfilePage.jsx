@@ -1,5 +1,7 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useId, useState } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
+import { m } from 'framer-motion';
+import { PRESS_TAP, SPRING_PILL } from '../lib/motion.js';
 import {
   AlertCircle,
   Check,
@@ -31,13 +33,13 @@ const USERNAME_REGEX = /^[a-z0-9_]{3,24}$/;
 
 function ProfileSkeleton() {
   return (
-    <div className="space-y-5 animate-pulse">
+    <div className="space-y-5">
       <div className="rounded-2xl bg-[#121215] border border-white/[0.08] overflow-hidden">
-        <div className="h-28 bg-[#18181B]" />
+        <div className="h-28 skeleton-shimmer" />
         <div className="p-5 space-y-4">
-          <div className="h-20 w-20 -mt-14 rounded-full bg-[#18181B] ring-4 ring-[#121215]" />
-          <div className="h-6 w-48 rounded bg-[#18181B]" />
-          <div className="h-4 w-72 rounded bg-[#18181B]" />
+          <div className="h-20 w-20 -mt-14 rounded-full skeleton-shimmer ring-4 ring-[#121215]" />
+          <div className="h-6 w-48 rounded skeleton-shimmer" />
+          <div className="h-4 w-72 rounded skeleton-shimmer" />
         </div>
       </div>
     </div>
@@ -48,6 +50,7 @@ export function ProfilePage() {
   const { username: routeUsername } = useParams();
   const navigate = useNavigate();
   const { user, logout, updateProfile } = useAuth();
+  const tabLayoutId = useId();
 
   const targetUsername = routeUsername || user?.username || '';
 
@@ -698,37 +701,53 @@ export function ProfilePage() {
           aria-label="Profile content"
           className="inline-flex items-center rounded-full bg-[#121215] border border-white/[0.08] p-1"
         >
-          <button
+          <m.button
             type="button"
             role="tab"
             aria-selected={activeTab === 'posts'}
+            whileTap={PRESS_TAP}
             onClick={() => setActiveTab('posts')}
-            className={`px-4 py-1.5 rounded-full text-xs font-semibold active:scale-[0.98] transition cursor-pointer ${
-              activeTab === 'posts'
-                ? 'bg-[#6366F1] text-white'
-                : 'text-[#A1A1AA]'
+            className={`relative px-4 py-1.5 rounded-full text-xs font-semibold transition-colors cursor-pointer ${
+              activeTab === 'posts' ? 'text-white' : 'text-[#A1A1AA] hover:text-[#FAFAFA]'
             }`}
           >
-            Posts
-            <span className="ml-1.5 tabular-nums opacity-80">
-              {userPostList.posts.length}
+            {activeTab === 'posts' && (
+              <m.span
+                layoutId={`${tabLayoutId}-profile`}
+                transition={SPRING_PILL}
+                aria-hidden="true"
+                className="absolute inset-0 rounded-full bg-[#6366F1]"
+              />
+            )}
+            <span className="relative z-10">
+              Posts
+              <span className="ml-1.5 tabular-nums opacity-80">
+                {userPostList.posts.length}
+              </span>
             </span>
-          </button>
+          </m.button>
 
           {isOwnProfile && (
-            <button
+            <m.button
               type="button"
               role="tab"
               aria-selected={activeTab === 'saved'}
+              whileTap={PRESS_TAP}
               onClick={() => setActiveTab('saved')}
-              className={`px-4 py-1.5 rounded-full text-xs font-semibold active:scale-[0.98] transition cursor-pointer ${
-                activeTab === 'saved'
-                  ? 'bg-[#6366F1] text-white'
-                  : 'text-[#A1A1AA]'
+              className={`relative px-4 py-1.5 rounded-full text-xs font-semibold transition-colors cursor-pointer ${
+                activeTab === 'saved' ? 'text-white' : 'text-[#A1A1AA] hover:text-[#FAFAFA]'
               }`}
             >
-              Saved
-            </button>
+              {activeTab === 'saved' && (
+                <m.span
+                  layoutId={`${tabLayoutId}-profile`}
+                  transition={SPRING_PILL}
+                  aria-hidden="true"
+                  className="absolute inset-0 rounded-full bg-[#6366F1]"
+                />
+              )}
+              <span className="relative z-10">Saved</span>
+            </m.button>
           )}
         </div>
 
@@ -782,9 +801,9 @@ export function ProfilePage() {
         ) : loadingSaved ? (
           <div className="space-y-4">
             {[0, 1].map((item) => (
-              <Card key={item} className="p-4 space-y-3 animate-pulse">
-                <div className="h-4 w-40 rounded bg-[#18181B]" />
-                <div className="h-3.5 w-full rounded bg-[#18181B]" />
+              <Card key={item} className="p-4 space-y-3">
+                <div className="h-4 w-40 rounded skeleton-shimmer" />
+                <div className="h-3.5 w-full rounded skeleton-shimmer" />
               </Card>
             ))}
           </div>

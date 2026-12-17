@@ -114,9 +114,9 @@ export function DiscoverCommunitiesView({
       {loading ? (
         <div className="space-y-3">
           {[1, 2].map((i) => (
-            <Card key={i} className="p-4 space-y-3 animate-pulse">
-              <div className="h-5 w-1/2 rounded bg-white/[0.06]" />
-              <div className="h-3 w-3/4 rounded bg-white/[0.04]" />
+            <Card key={i} className="p-4 space-y-3">
+              <div className="h-5 w-1/2 rounded skeleton-shimmer" />
+              <div className="h-3 w-3/4 rounded skeleton-shimmer" />
             </Card>
           ))}
         </div>
