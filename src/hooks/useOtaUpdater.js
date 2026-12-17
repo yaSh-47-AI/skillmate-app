@@ -37,9 +37,12 @@ export function useOtaUpdater() {
         compareSemver(data.version, APP_BUNDLE_VERSION) > 0 &&
         dismissedVersionRef.current !== data.version
       ) {
+        const normalizedChecksum =
+          typeof data.checksum === 'string' ? data.checksum.trim().toLowerCase() : '';
         setAvailableUpdate({
           version: String(data.version),
           url: String(data.url),
+          checksum: normalizedChecksum,
           changelog:
             data.changelog || 'Performance improvements and the latest SkillMate features.',
         });
@@ -84,6 +87,16 @@ export function useOtaUpdater() {
 
   const applyUpdateNow = useCallback(async () => {
     if (!availableUpdate || downloading) return;
+    if (
+      Capacitor.isNativePlatform() &&
+      !/^[0-9a-f]{64}$/.test(availableUpdate.checksum || '')
+    ) {
+      setError(
+        'Update package is missing a valid SHA-256 verification checksum. Please try again shortly.'
+      );
+      return;
+    }
+
     setDownloading(true);
     setProgress(5);
     setError('');
@@ -108,6 +121,7 @@ export function useOtaUpdater() {
       const bundle = await CapacitorUpdater.download({
         url: availableUpdate.url,
         version: availableUpdate.version,
+        checksum: availableUpdate.checksum,
       });
 
       setProgress(100);

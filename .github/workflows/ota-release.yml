@@ -33,34 +33,50 @@ jobs:
       - name: Build web bundle
         run: npm run build
 
-      - name: Package dist.zip and generate version.json
+      - name: Package dist.zip, compute SHA-256, and generate version.json
         run: |
           cd dist
           zip -r ../dist.zip .
           cd ..
-          node -e '
+          CHECKSUM=$(sha256sum dist.zip | awk '{print $1}')
+          echo "Computed dist.zip SHA-256: $CHECKSUM"
+          BUNDLE_CHECKSUM="$CHECKSUM" node -e '
             const fs = require("fs");
             const envSrc = fs.readFileSync("src/config/env.js", "utf8");
             const match = envSrc.match(/APP_BUNDLE_VERSION\s*=\s*[\x27"]([^\x27"]+)[\x27"]/);
             const version = match ? match[1] : require("./package.json").version;
+            const checksum = String(process.env.BUNDLE_CHECKSUM || "").trim().toLowerCase();
+            if (!/^[0-9a-f]{64}$/.test(checksum)) {
+              throw new Error("Invalid dist.zip SHA-256 checksum: " + checksum);
+            }
             const payload = {
               version,
               url: "https://github.com/yaSh-47-AI/skillmate-app/releases/latest/download/dist.zip",
+              checksum,
               changelog: "Latest SkillMate OTA update (" + version + ")"
             };
             fs.writeFileSync("version.json", JSON.stringify(payload, null, 2) + "\n");
             console.log("Generated version.json:", payload);
           '
 
-      - name: Publish OTA assets to latest GitHub Release
+      - name: Upload dist.zip to latest GitHub Release first
         uses: softprops/action-gh-release@v2
         with:
           tag_name: latest
           name: Latest OTA Release
           body: Automated OTA web bundle release for SkillMate Android.
           make_latest: true
-          files: |
-            dist.zip
-            version.json
+          files: dist.zip
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Publish version.json after dist.zip upload completes
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: latest
+          name: Latest OTA Release
+          body: Automated OTA web bundle release for SkillMate Android.
+          make_latest: true
+          files: version.json
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
