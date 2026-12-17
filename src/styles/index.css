@@ -239,10 +239,31 @@ dialog.studio-modal[open] {
   animation: msg-jump-flash 1.8s ease-out;
 }
 
+/* Calling ring pulse rings */
+@keyframes call-ring-pulse {
+  0% {
+    opacity: 0.72;
+    transform: scale(0.84);
+  }
+  100% {
+    opacity: 0;
+    transform: scale(1.38);
+  }
+}
+
+.call-pulse-ring {
+  animation: call-ring-pulse 2s cubic-bezier(0.22, 1, 0.36, 1) infinite;
+}
+
+.call-pulse-ring-delayed {
+  animation-delay: 0.65s;
+}
+
 @media (prefers-reduced-motion: reduce) {
   .super-reaction-pill,
   .super-reaction-burst::before,
-  .super-reaction-burst::after {
+  .super-reaction-burst::after,
+  .call-pulse-ring {
     animation: none;
   }
 }

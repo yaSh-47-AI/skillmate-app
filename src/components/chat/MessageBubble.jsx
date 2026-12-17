@@ -20,12 +20,14 @@ import { speakTtsMessage } from '../../context/SocketContext.jsx';
 import { Avatar } from '../ui/Avatar.jsx';
 import { PollCard } from './PollCard.jsx';
 import { VoiceWaveformPlayer } from './VoiceWaveformPlayer.jsx';
+import { CallEventBubble } from '../calls/CallEventBubble.jsx';
 
 export function MessageBubble({
   message,
   currentUserId,
   canModerate = false,
   canPin = false,
+  canCallBack = false,
   isHighlighted = false,
   onOpenActions,
   onOpenReactionPicker,
@@ -35,6 +37,7 @@ export function MessageBubble({
   onImageClick,
   onPollUpdated,
   onSaveEdit,
+  onCallBack,
   onError,
 }) {
   const [editing, setEditing] = useState(false);
@@ -44,6 +47,17 @@ export function MessageBubble({
 
   const msgPressTimerRef = useRef(null);
   const reactPressTimerRef = useRef(null);
+
+  if (message?.messageType === 'call_event') {
+    return (
+      <CallEventBubble
+        message={message}
+        currentUserId={currentUserId}
+        canCallBack={canCallBack}
+        onCallBack={onCallBack}
+      />
+    );
+  }
 
   const isMine = message.senderId === currentUserId;
   const text = message.content || message.body || '';

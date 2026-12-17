@@ -5,7 +5,12 @@ import { App as CapApp } from '@capacitor/app';
 import { BellRing, ExternalLink, X } from 'lucide-react';
 import { AuthProvider, useAuth } from './context/AuthContext.jsx';
 import { SocketProvider, useSocket } from './context/SocketContext.jsx';
+import { CallProvider, useCall } from './context/CallContext.jsx';
 import { AppShell } from './components/layout/AppShell.jsx';
+import { IncomingCallOverlay } from './components/calls/IncomingCallOverlay.jsx';
+import { ActiveCallScreen } from './components/calls/ActiveCallScreen.jsx';
+import { MinimizedCallBar } from './components/calls/MinimizedCallBar.jsx';
+import { CallToast } from './components/calls/CallToast.jsx';
 import { AuthPage } from './pages/AuthPage.jsx';
 import { OnboardingPage } from './pages/OnboardingPage.jsx';
 import { HomePage } from './pages/HomePage.jsx';
@@ -120,6 +125,7 @@ function GlobalReminderToast() {
 function NativeLifecycleHandler() {
   const navigate = useNavigate();
   const location = useLocation();
+  const { callState, isMinimized, minimizeCall } = useCall();
 
   useEffect(() => {
     configureNativeChrome();
@@ -133,6 +139,14 @@ function NativeLifecycleHandler() {
       const openDialog = document.querySelector('dialog[open]');
       if (openDialog) {
         openDialog.close();
+        return;
+      }
+
+      if (
+        (callState === 'active' || callState === 'connecting' || callState === 'outgoing') &&
+        !isMinimized
+      ) {
+        minimizeCall();
         return;
       }
 
@@ -152,7 +166,7 @@ function NativeLifecycleHandler() {
     return () => {
       listener?.remove();
     };
-  }, [navigate, location.pathname, location.search]);
+  }, [navigate, location.pathname, location.search, callState, isMinimized, minimizeCall]);
 
   return null;
 }
@@ -163,53 +177,59 @@ export function App() {
   return (
     <AuthProvider>
       <SocketProvider>
-        <BrowserRouter>
-          <NativeLifecycleHandler />
-          <GlobalReminderToast />
-          <Routes>
-            <Route
-              path="/auth"
-              element={
-                <PublicOnlyRoute>
-                  <AuthPage />
-                </PublicOnlyRoute>
-              }
-            />
-            <Route
-              path="/onboarding"
-              element={
-                <ProtectedRoute requireOnboarded={false}>
-                  <OnboardingPage />
-                </ProtectedRoute>
-              }
-            />
-            <Route
-              element={
-                <ProtectedRoute>
-                  <AppShell />
-                </ProtectedRoute>
-              }
-            >
-              <Route index element={<HomePage />} />
-              <Route path="/feed" element={<FeedPage />} />
-              <Route path="/discover" element={<DiscoverPage />} />
-              <Route path="/circles" element={<CirclesPage />} />
-              <Route path="/messages" element={<MessagesPage />} />
-              <Route path="/profile" element={<ProfilePage />} />
-              <Route path="/u/:username" element={<ProfilePage />} />
-            </Route>
-            <Route path="*" element={<Navigate to="/" replace />} />
-          </Routes>
+        <CallProvider>
+          <BrowserRouter>
+            <NativeLifecycleHandler />
+            <GlobalReminderToast />
+            <CallToast />
+            <MinimizedCallBar />
+            <ActiveCallScreen />
+            <IncomingCallOverlay />
+            <Routes>
+              <Route
+                path="/auth"
+                element={
+                  <PublicOnlyRoute>
+                    <AuthPage />
+                  </PublicOnlyRoute>
+                }
+              />
+              <Route
+                path="/onboarding"
+                element={
+                  <ProtectedRoute requireOnboarded={false}>
+                    <OnboardingPage />
+                  </ProtectedRoute>
+                }
+              />
+              <Route
+                element={
+                  <ProtectedRoute>
+                    <AppShell />
+                  </ProtectedRoute>
+                }
+              >
+                <Route index element={<HomePage />} />
+                <Route path="/feed" element={<FeedPage />} />
+                <Route path="/discover" element={<DiscoverPage />} />
+                <Route path="/circles" element={<CirclesPage />} />
+                <Route path="/messages" element={<MessagesPage />} />
+                <Route path="/profile" element={<ProfilePage />} />
+                <Route path="/u/:username" element={<ProfilePage />} />
+              </Route>
+              <Route path="*" element={<Navigate to="/" replace />} />
+            </Routes>
 
-          <UpdateModal
-            update={ota.availableUpdate}
-            downloading={ota.downloading}
-            progress={ota.progress}
-            error={ota.error}
-            onUpdateNow={ota.applyUpdateNow}
-            onUpdateLater={ota.dismissForSession}
-          />
-        </BrowserRouter>
+            <UpdateModal
+              update={ota.availableUpdate}
+              downloading={ota.downloading}
+              progress={ota.progress}
+              error={ota.error}
+              onUpdateNow={ota.applyUpdateNow}
+              onUpdateLater={ota.dismissForSession}
+            />
+          </BrowserRouter>
+        </CallProvider>
       </SocketProvider>
     </AuthProvider>
   );

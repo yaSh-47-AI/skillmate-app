@@ -7,18 +7,21 @@ import {
   Lock,
   Menu,
   MessageSquare,
+  Phone,
   PhoneOff,
   Pin,
   Radio,
   Search,
   Sparkles,
   Users,
+  Video,
   Volume2,
 } from 'lucide-react';
 import { studioApi } from '../api/studio.js';
 import { chatApi } from '../api/chat.js';
 import { useAuth } from '../context/AuthContext.jsx';
 import { speakTtsMessage, useSocket } from '../context/SocketContext.jsx';
+import { useCall } from '../context/CallContext.jsx';
 import { canPostInChannel, hasChannelPerm } from '../utils/chatHelpers.js';
 import { Avatar } from '../components/ui/Avatar.jsx';
 import { BottomSheet } from '../components/ui/BottomSheet.jsx';
@@ -61,6 +64,7 @@ import { DiscoverCommunitiesView } from '../components/chat/DiscoverCommunitiesV
 export function MessagesPage() {
   const { user } = useAuth();
   const { socket, connected, refreshUnreadCount, chatPrefs } = useSocket();
+  const { startCall, callState } = useCall();
   const [searchParams, setSearchParams] = useSearchParams();
   const navigate = useNavigate();
 
@@ -1074,6 +1078,11 @@ export function MessagesPage() {
               currentUserId={user?.id}
               canModerate={canModerateMessages}
               canPin={canPinMessages}
+              canCallBack={Boolean(
+                activeConversationId &&
+                  activeConversation?.type === 'dm' &&
+                  activeConversation?.peer
+              )}
               isHighlighted={highlightedMsgId === msg.id}
               onOpenActions={(targetMsg, startEditFn) =>
                 setActionsState({ message: targetMsg, onStartEdit: startEditFn })
@@ -1101,6 +1110,15 @@ export function MessagesPage() {
                 );
               }}
               onSaveEdit={handleSaveEdit}
+              onCallBack={(type) => {
+                if (activeConversationId && activeConversation?.peer) {
+                  startCall({
+                    dmRoomId: activeConversationId,
+                    peer: activeConversation.peer,
+                    callType: type,
+                  });
+                }
+              }}
               onError={setError}
             />
           ))
@@ -1575,6 +1593,45 @@ export function MessagesPage() {
           </div>
 
           <div className="flex items-center gap-1 shrink-0">
+            {activeConversationId &&
+              activeConversation?.type === 'dm' &&
+              activeConversation?.peer && (
+                <>
+                  <button
+                    type="button"
+                    disabled={callState !== 'idle'}
+                    onClick={() =>
+                      startCall({
+                        dmRoomId: activeConversationId,
+                        peer: activeConversation.peer,
+                        callType: 'voice',
+                      })
+                    }
+                    aria-label={`Start voice call with ${activeConversation.peer.fullName || 'peer'}`}
+                    title="Voice Call"
+                    className="h-8 w-8 sm:h-9 sm:w-9 rounded-full bg-[#18181B] border border-white/[0.08] text-[#10B981] hover:bg-[#10B981]/15 hover:border-[#10B981]/40 flex items-center justify-center active:scale-95 transition cursor-pointer disabled:opacity-40"
+                  >
+                    <Phone className="h-4 w-4" aria-hidden="true" />
+                  </button>
+                  <button
+                    type="button"
+                    disabled={callState !== 'idle'}
+                    onClick={() =>
+                      startCall({
+                        dmRoomId: activeConversationId,
+                        peer: activeConversation.peer,
+                        callType: 'video',
+                      })
+                    }
+                    aria-label={`Start video call with ${activeConversation.peer.fullName || 'peer'}`}
+                    title="Video Call"
+                    className="h-8 w-8 sm:h-9 sm:w-9 rounded-full bg-[#18181B] border border-white/[0.08] text-[#818CF8] hover:bg-[#6366F1]/20 hover:border-[#6366F1]/45 flex items-center justify-center active:scale-95 transition cursor-pointer disabled:opacity-40"
+                  >
+                    <Video className="h-4 w-4" aria-hidden="true" />
+                  </button>
+                </>
+              )}
+
             {isAnnouncement && (
               <button
                 type="button"
@@ -1592,7 +1649,7 @@ export function MessagesPage() {
                 onClick={() => setSummaryOpen(true)}
                 aria-label="Summarize channel"
                 title="Catch Me Up (Summarize)"
-                className="h-9 w-9 rounded-full bg-[#6366F1]/15 border border-[#6366F1]/35 text-[#818CF8] hover:bg-[#6366F1]/25 flex items-center justify-center active:scale-95 transition cursor-pointer"
+                className="h-8 w-8 sm:h-9 sm:w-9 rounded-full bg-[#6366F1]/15 border border-[#6366F1]/35 text-[#818CF8] hover:bg-[#6366F1]/25 flex items-center justify-center active:scale-95 transition cursor-pointer"
               >
                 <Sparkles className="h-4 w-4" aria-hidden="true" />
               </button>
@@ -1612,7 +1669,7 @@ export function MessagesPage() {
               }
               aria-label="Search messages"
               title="Search messages (Ctrl+F)"
-              className="h-9 w-9 rounded-full bg-[#18181B] border border-white/[0.08] text-[#A1A1AA] hover:text-[#FAFAFA] flex items-center justify-center active:scale-95 transition cursor-pointer"
+              className="h-8 w-8 sm:h-9 sm:w-9 rounded-full bg-[#18181B] border border-white/[0.08] text-[#A1A1AA] hover:text-[#FAFAFA] flex items-center justify-center active:scale-95 transition cursor-pointer"
             >
               <Search className="h-4 w-4" aria-hidden="true" />
             </button>
@@ -1623,7 +1680,7 @@ export function MessagesPage() {
                 onClick={() => setPinsOpen(true)}
                 aria-label="Pinned messages"
                 title="Pinned Messages"
-                className="h-9 w-9 rounded-full bg-[#18181B] border border-white/[0.08] text-[#A1A1AA] hover:text-[#FAFAFA] flex items-center justify-center active:scale-95 transition cursor-pointer"
+                className="h-8 w-8 sm:h-9 sm:w-9 rounded-full bg-[#18181B] border border-white/[0.08] text-[#A1A1AA] hover:text-[#FAFAFA] flex items-center justify-center active:scale-95 transition cursor-pointer"
               >
                 <Pin className="h-4 w-4" aria-hidden="true" />
               </button>
@@ -1634,7 +1691,7 @@ export function MessagesPage() {
               onClick={() => setBookmarksOpen(true)}
               aria-label="Saved bookmarks and reminders"
               title="Saved & Reminders"
-              className="h-9 w-9 rounded-full bg-[#18181B] border border-white/[0.08] text-[#A1A1AA] hover:text-[#FAFAFA] flex items-center justify-center active:scale-95 transition cursor-pointer"
+              className="h-8 w-8 sm:h-9 sm:w-9 rounded-full bg-[#18181B] border border-white/[0.08] text-[#A1A1AA] hover:text-[#FAFAFA] flex items-center justify-center active:scale-95 transition cursor-pointer"
             >
               <Bookmark className="h-4 w-4" aria-hidden="true" />
             </button>
@@ -1645,7 +1702,7 @@ export function MessagesPage() {
                 onClick={() => setThreadListOpen(true)}
                 aria-label="Channel threads"
                 title="Threads"
-                className="h-9 w-9 rounded-full bg-[#18181B] border border-white/[0.08] text-[#A1A1AA] hover:text-[#FAFAFA] flex items-center justify-center active:scale-95 transition cursor-pointer"
+                className="h-8 w-8 sm:h-9 sm:w-9 rounded-full bg-[#18181B] border border-white/[0.08] text-[#A1A1AA] hover:text-[#FAFAFA] flex items-center justify-center active:scale-95 transition cursor-pointer"
               >
                 <MessageSquare className="h-4 w-4" aria-hidden="true" />
               </button>
@@ -1656,7 +1713,7 @@ export function MessagesPage() {
                 type="button"
                 onClick={() => setThreadSettingsOpen(true)}
                 aria-label="Thread notifications and settings"
-                className="h-9 w-9 rounded-full bg-[#18181B] border border-white/[0.08] text-[#A1A1AA] hover:text-[#FAFAFA] flex items-center justify-center active:scale-95 transition cursor-pointer"
+                className="h-8 w-8 sm:h-9 sm:w-9 rounded-full bg-[#18181B] border border-white/[0.08] text-[#A1A1AA] hover:text-[#FAFAFA] flex items-center justify-center active:scale-95 transition cursor-pointer"
               >
                 <Bell className="h-4 w-4" aria-hidden="true" />
               </button>
@@ -1666,7 +1723,9 @@ export function MessagesPage() {
               type="button"
               onClick={() => setSearchParams({})}
               aria-label="All channels and DMs"
-              className="h-9 px-2.5 rounded-full bg-[#18181B] border border-white/[0.08] text-[11px] font-medium text-[#A1A1AA] active:scale-95 transition cursor-pointer"
+              className={`${
+                activeConversation?.type === 'dm' ? 'hidden sm:inline-flex' : 'inline-flex'
+              } items-center h-8 sm:h-9 px-2.5 rounded-full bg-[#18181B] border border-white/[0.08] text-[11px] font-medium text-[#A1A1AA] active:scale-95 transition cursor-pointer`}
             >
               Inbox
             </button>
